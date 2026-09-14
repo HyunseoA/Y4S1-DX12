@@ -6,6 +6,7 @@ int WINAPI main(HINSTANCE hInstance, HINSTANCE hPrevInstance,
 {
 	WindowController* wc = &WindowController::GetInstance();
 	wc->Create(hInstance, nShowCmd, WindowMode::WINDOWED);
+
 	MSG msg = {};
 	while (GetMessage(&msg, nullptr, 0, 0))
 	{

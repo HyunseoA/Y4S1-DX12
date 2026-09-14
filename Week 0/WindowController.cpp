@@ -1,5 +1,4 @@
 #include "WindowController.h"
-#include <iostream>
 
 WindowController::WindowController()
 {
