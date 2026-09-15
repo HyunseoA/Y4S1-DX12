@@ -40,6 +40,7 @@ void Renderer::CreateDevice(bool _useWarpDevice)
 		ComPtr<IDXGIAdapter> warpAdapter;
 		M_ASSERT(SUCCEEDED(m_factory->EnumWarpAdapter(IID_PPV_ARGS(&warpAdapter))), "Failed to create WARP adapter.");
 		M_ASSERT(SUCCEEDED(D3D12CreateDevice(warpAdapter.Get(), D3D_FEATURE_LEVEL_11_0, IID_PPV_ARGS(&m_device))), "Failed to create WARP device.");
+		
 	}
 	else
 	{
@@ -56,13 +57,17 @@ void Renderer::GetHardwareAdapter(_In_ IDXGIFactory1* _factory,
 								  bool reqHighPerfAdapter)
 {
 	*_adapter = nullptr;
+
 	ComPtr<IDXGIAdapter1> adapter;
 	ComPtr<IDXGIFactory6> factory6;
 	if (SUCCEEDED(_factory->QueryInterface(IID_PPV_ARGS(&factory6))))
 	{
 		DXGI_GPU_PREFERENCE gpuPref = DXGI_GPU_PREFERENCE_HIGH_PERFORMANCE;
 		if (!reqHighPerfAdapter) gpuPref = DXGI_GPU_PREFERENCE_UNSPECIFIED;
-		for (UINT adapterIndex = 0; SUCCEEDED(factory6->EnumAdapterByGpuPreference(adapterIndex, gpuPref, IID_PPV_ARGS(&adapter)));
+		for (UINT adapterIndex = 0; 
+			SUCCEEDED(factory6->EnumAdapterByGpuPreference(adapterIndex, 
+														   gpuPref, 
+														   IID_PPV_ARGS(&adapter)));
 			++adapterIndex)
 		{
 			DXGI_ADAPTER_DESC1 desc;
