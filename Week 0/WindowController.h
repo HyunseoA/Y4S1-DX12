@@ -19,6 +19,10 @@ public:
 	WindowController();
 	virtual ~WindowController() {}
 
+	HWND GetHWND() const { return m_hwnd; }
+	int GetWindowWidth() const { return m_windowWidth; }
+	int GetWindowHeight() const { return m_windowHeight; }
+
 	void Create(HINSTANCE _hInstance, int _showWnd, WindowMode _mode);
 
 private:
