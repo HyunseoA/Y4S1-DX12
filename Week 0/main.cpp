@@ -4,7 +4,7 @@
 int WINAPI main(HINSTANCE hInstance, HINSTANCE hPrevInstance,
 	LPSTR lpCmdLine, int nShowCmd)
 {
-	ToolsController* tc = &ToolsController::GetInstance();
-	tc->LoadToolsLibrary();
-	
+	GameController* gc = &GameController::GetInstance();
+	gc->Initialize(hInstance, nShowCmd);
+	gc->Run();
 }

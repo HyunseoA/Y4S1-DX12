@@ -23,6 +23,9 @@ void GameController::Initialize(HINSTANCE _hInstance, int _showWnd)
 
 void GameController::Run()
 {
+
+	m_toolsC->ShowForm();
+
 	MSG msg = {};
 
 	while (msg.message != WM_QUIT)
