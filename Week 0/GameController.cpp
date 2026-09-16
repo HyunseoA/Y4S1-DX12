@@ -16,7 +16,7 @@ void GameController::Initialize(HINSTANCE _hInstance, int _showWnd)
 	m_windowC = &WindowController::GetInstance();
 	m_windowC->Create(_hInstance, _showWnd, WindowMode::WINDOWED);
 	m_renderer = &Renderer::GetInstance();
-	m_renderer->ConfigurePipeline(false, m_windowC->GetHWND(), m_windowC->GetWindowWidth(), m_windowC->GetWindowHeight());
+	m_renderer->ConfigurePipeline(true, m_windowC->GetHWND(), m_windowC->GetWindowWidth(), m_windowC->GetWindowHeight());
 	m_toolsC = &ToolsController::GetInstance();
 	m_toolsC->LoadToolsLibrary();
 }
