@@ -25,7 +25,7 @@ void WindowController::Create(HINSTANCE _hInstance, int _showWnd, WindowMode _mo
 void WindowController::RegClass(HINSTANCE _hInstance)
 {
 	m_wClass.cbSize = sizeof(WNDCLASSEX);
-	m_wClass.style = WS_VISIBLE | WS_CLIPCHILDREN | WS_CLIPSIBLINGS;
+	m_wClass.style = CS_HREDRAW | CS_VREDRAW;
 	m_wClass.lpfnWndProc = WndProc;
 	m_wClass.cbClsExtra = 0;
 	m_wClass.cbWndExtra = 0;
@@ -90,6 +90,7 @@ void WindowController::Initialize(HINSTANCE _hInstance, int _showWnd, WindowMode
 			M_ASSERT(false, "Fullscreen exclusive mode is not implemented yet.");
 			break;
 	}
+	style |= WS_VISIBLE;
 	m_hwnd = CreateWindowEx(WS_EX_APPWINDOW, m_wClassName, m_wTitle, style, m_windowPosX, m_windowPosY,
 							m_windowWidth, m_windowHeight, nullptr, nullptr, _hInstance, nullptr);
 	M_ASSERT(m_hwnd != nullptr, "Failed to create window");
