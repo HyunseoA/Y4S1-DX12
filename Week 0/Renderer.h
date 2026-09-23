@@ -14,7 +14,7 @@ public:
 	float* GetBGColor() { return m_bgColor; }
 
 	void ConfigurePipeline(bool _useWarpDevice, HWND _hwnd, int _wWidth, int _wHeight);
-	void Render();
+	void Render(IRenderable* _renderable);
 	void Destroy();
 
 private:
@@ -29,7 +29,10 @@ private:
 	void CreateCommands();
 	void CreateFence();
 	void PopulateCommandList();
+	void CreateViewPort(int _wWidth, int _wHeight);
+	void PopulateCommandList(IRenderable* _renderable);
 	void WaitForPreviousFrame();
+	
 
 
 	static const UINT m_frameCount = 2;
@@ -42,6 +45,8 @@ private:
 	ComPtr<ID3D12CommandAllocator> m_commandAllocator;
 	ComPtr<ID3D12GraphicsCommandList> m_commandList;
 	ComPtr<ID3D12Fence> m_fence;
+	CD3DX12_VIEWPORT m_viewPort;
+	CD3DX12_RECT m_scissorRect;
 	UINT m_frameIndex;
 	UINT m_rtvDescriptorSize;
 	UINT64 m_fenceValue;
@@ -49,6 +54,5 @@ private:
 	bool m_initialized;
 
 	float m_bgColor[4];
-
 };
 

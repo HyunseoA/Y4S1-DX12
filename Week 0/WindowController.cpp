@@ -115,9 +115,6 @@ LRESULT CALLBACK WndProc(HWND _hwnd, UINT _message, WPARAM _wParam, LPARAM _lPar
 			}
 			else processed = false;
 			break;
-		case WM_PAINT:
-			Renderer::GetInstance().Render();
-			break;
 		default:
 			processed = false;
 			break;

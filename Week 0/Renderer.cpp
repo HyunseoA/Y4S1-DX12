@@ -20,6 +20,8 @@ Renderer::Renderer()
 	m_rtvDescriptorSize = 0;
 	m_initialized = false;
 	memset(m_bgColor, 0, sizeof(float) * 4);
+	m_viewPort = {};
+	m_scissorRect = {};
 }
 
 Renderer::~Renderer()
@@ -37,6 +39,7 @@ void Renderer::ConfigurePipeline(bool _useWarpDevice, HWND _hwnd, int _wWidth, i
 	CreateRenderTargetView();
 	CreateCommands();
 	CreateFence();
+	CreateViewPort(_wWidth, _wHeight);
 
 	m_factory->MakeWindowAssociation(_hwnd, DXGI_MWA_NO_ALT_ENTER);
 	m_initialized = true;
@@ -187,11 +190,11 @@ void Renderer::CreateFence()
 	M_ASSERT(m_fenceEvent != nullptr, "Failed to create fence event.");
 }
 
-void Renderer::Render()
+void Renderer::Render(IRenderable* _renderable)
 {
 	if (!m_initialized) return;
 
-	PopulateCommandList();
+	PopulateCommandList(_renderable);
 	ID3D12CommandList* ppCommandLists[] = { m_commandList.Get() };
 	m_commandQueue->ExecuteCommandLists(_countof(ppCommandLists), ppCommandLists);
 	M_ASSERT(SUCCEEDED(m_swapChain->Present(1, 0)), "Failed to present swap chain.");
@@ -205,10 +208,10 @@ void Renderer::Destroy()
 	CloseHandle(m_fenceEvent);
 }
 
-void Renderer::PopulateCommandList()
+void Renderer::PopulateCommandList(IRenderable* _renderable)
 {
 	M_ASSERT(SUCCEEDED(m_commandAllocator->Reset()), "Failed to reset command allocator.");
-	M_ASSERT(SUCCEEDED(m_commandList->Reset(m_commandAllocator.Get(), nullptr)), "Failed to reset command list.");
+	M_ASSERT(SUCCEEDED(m_commandList->Reset(m_commandAllocator.Get(), _renderable->GetShader()->GetPipelineState().Get())), "Failed to reset command list.");
 	
 	auto barrier = CD3DX12_RESOURCE_BARRIER::Transition(m_renderTargets[m_frameIndex].Get(),
 		D3D12_RESOURCE_STATE_PRESENT, D3D12_RESOURCE_STATE_RENDER_TARGET);
@@ -216,7 +219,12 @@ void Renderer::PopulateCommandList()
 
 	CD3DX12_CPU_DESCRIPTOR_HANDLE rtvHandle(m_rtvHeap->GetCPUDescriptorHandleForHeapStart(), m_frameIndex, m_rtvDescriptorSize);
 	m_commandList->OMSetRenderTargets(1, &rtvHandle, FALSE, nullptr);
+	m_commandList->RSSetViewports(1, &m_viewPort);
+	m_commandList->RSSetScissorRects(1, &m_scissorRect);
+
+	_renderable->GetShader()->SetPipelineState(m_commandList.Get());
 	m_commandList->ClearRenderTargetView(rtvHandle, m_bgColor, 0, nullptr);
+	_renderable->Render(m_commandList.Get());
 
 	barrier = CD3DX12_RESOURCE_BARRIER::Transition(m_renderTargets[m_frameIndex].Get(),
 		D3D12_RESOURCE_STATE_RENDER_TARGET, D3D12_RESOURCE_STATE_PRESENT);
@@ -238,4 +246,10 @@ void Renderer::WaitForPreviousFrame()
 		WaitForSingleObject(m_fenceEvent, INFINITE);
 	}
 	m_frameIndex = m_swapChain->GetCurrentBackBufferIndex();
+}
+
+void Renderer::CreateViewPort(int _wWidth, int _wHeight)
+{
+	m_viewPort = CD3DX12_VIEWPORT(0.0f, 0.0f, static_cast<float>(_wWidth), static_cast<float>(_wHeight));
+	m_scissorRect = CD3DX12_RECT(0, 0, static_cast<LONG>(_wWidth), static_cast<LONG>(_wHeight));
 }
