@@ -69,7 +69,4 @@
   <ItemGroup>
     <None Include="packages.config" />
   </ItemGroup>
-  <ItemGroup>
-    <FxCompile Include="shader.hlsl" />
-  </ItemGroup>
 </Project>

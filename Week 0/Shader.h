@@ -1,6 +1,6 @@
 #pragma once
-#include "StandardIncludes.h"
 
+#include "StandardIncludes.h"
 using namespace DirectX;
 
 struct Vertex
@@ -11,9 +11,9 @@ struct Vertex
 
 class Shader
 {
-	public:
+public:
 	Shader();
-	virtual ~Shader();
+	virtual ~Shader() {};
 
 	ComPtr<ID3D12RootSignature>& GetRootSignature() { return m_rootSignature; }
 	ComPtr<ID3D12PipelineState>& GetPipelineState() { return m_pipelineState; }

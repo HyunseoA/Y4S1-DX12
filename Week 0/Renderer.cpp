@@ -7,7 +7,7 @@ Renderer::Renderer()
 	m_commandQueue = nullptr;
 	m_swapChain = nullptr;
 	m_rtvHeap = nullptr;
-	for (int count = 0; count < m_frameCount; ++count)
+	for (int count = 0; count < m_frameCount; count++)
 	{
 		m_renderTargets[count] = nullptr;
 	}

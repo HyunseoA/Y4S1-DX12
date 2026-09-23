@@ -24,7 +24,7 @@ void GameController::Initialize(HINSTANCE _hInstance, int _showWnd)
 void GameController::Run()
 {
 	Shader shader = Shader();
-	shader.Initialize(L"shaders.hlsl", m_renderer->GetDevice().Get());
+	shader.Initialize(L"shader.hlsl", m_renderer->GetDevice().Get());
 	Mesh mesh = Mesh();
 	mesh.Initialize(m_renderer->GetDevice().Get(), &shader);
 
