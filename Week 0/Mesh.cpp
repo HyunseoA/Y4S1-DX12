@@ -23,7 +23,7 @@ void Mesh::CreateVertexBuffer(ID3D12Device* _device)
 		{{0.0f,0.0f,0.0f}, {1.0f,0.0f,0.0f,1.0f}},
 		{{-0.50f,0.0f,0.0f}, {0.0f,1.0f,0.0f,1.0f}},
 		{{-0.25f, 0.5f,0.0f}, {0.0f,0.0f,1.0f,1.0f}},
-		{{-0.25f,0.5f,0.0f}, {1.0f,1.0f,1.0f,1.0f}},
+		{{0.25f,0.5f,0.0f}, {1.0f,1.0f,1.0f,1.0f}},
 		{{0.5f, 0.0f, 0.0f} , {1.0f, 1.0f, 0.0f, 1.0f}},
 		{{0.25f, -0.5f, 0.0f}, {0.294f, 0.0f, 0.51f, 1.0f}},
 		{{-0.25f, -0.5f, 0.0f}, {0.502f,0.0f,0.502f,1.0f}}
@@ -52,7 +52,9 @@ void Mesh::Render(ID3D12GraphicsCommandList* _commandList)
 {
 	_commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLESTRIP);
 	_commandList->IASetVertexBuffers(0, 1, &m_vertexBufferView);
-	_commandList->DrawInstanced(3, 1, 0, 0);
+	_commandList->IASetIndexBuffer(&m_indexBufferView);
+	//_commandList->DrawInstanced(3, 1, 0, 0);
+	_commandList->DrawIndexedInstanced(m_indexBufferSize, 1, 0, 0, 0);
 }
 
 void Mesh::CreateIndexBuffer(ID3D12Device* _device)
@@ -62,4 +64,20 @@ void Mesh::CreateIndexBuffer(ID3D12Device* _device)
 	};
 
 	m_indexBufferSize = sizeof(iList);
+
+	auto hProp = CD3DX12_HEAP_PROPERTIES(D3D12_HEAP_TYPE_UPLOAD);
+	auto rDesc = CD3DX12_RESOURCE_DESC::Buffer(m_indexBufferSize);
+	M_ASSERT(SUCCEEDED(_device->CreateCommittedResource(
+		&hProp, D3D12_HEAP_FLAG_NONE, &rDesc, D3D12_RESOURCE_STATE_GENERIC_READ, nullptr, IID_PPV_ARGS(&m_indexBuffer))),
+		"Failed to map index buffer upload heap");
+
+	UINT8* pIndexDataBegin;
+	CD3DX12_RANGE readRange(0, 0);
+	M_ASSERT(SUCCEEDED(m_indexBuffer->Map(0, &readRange, reinterpret_cast<void**>(&pIndexDataBegin))), "Failed to map index buffer upload heap");
+	memcpy(pIndexDataBegin, iList, m_indexBufferSize);
+	m_indexBuffer->Unmap(0, nullptr);
+	
+	m_indexBufferView.BufferLocation = m_indexBuffer->GetGPUVirtualAddress();
+	m_indexBufferView.SizeInBytes = m_indexBufferSize;
+	m_indexBufferView.Format = DXGI_FORMAT_R16_UINT;
 }

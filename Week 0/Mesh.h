@@ -1,6 +1,7 @@
 #pragma once
 
 #include "StandardIncludes.h"
+using Microsoft::WRL::ComPtr;
 
 class Mesh : public IRenderable
 {

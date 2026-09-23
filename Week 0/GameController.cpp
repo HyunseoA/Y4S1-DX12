@@ -23,6 +23,8 @@ void GameController::Initialize(HINSTANCE _hInstance, int _showWnd)
 
 void GameController::Run()
 {
+	m_toolsC->ShowForm();
+
 	Shader shader = Shader();
 	shader.Initialize(L"shader.hlsl", m_renderer->GetDevice().Get());
 	Mesh mesh = Mesh();

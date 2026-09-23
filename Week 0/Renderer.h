@@ -1,6 +1,7 @@
 #pragma once
 
 #include "StandardIncludes.h"
+using Microsoft::WRL::ComPtr;
 
 class Renderer : public Singleton<Renderer>
 {
