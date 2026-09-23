@@ -4,25 +4,29 @@ Mesh::Mesh()
 {
 	m_vertexBuffer = nullptr;
 	m_vertexBufferView = {};
+	m_indexBufferSize = 0;
+	m_indexBuffer = nullptr;
+	m_indexBufferView = {};
 }
 
 void Mesh::Initialize(ID3D12Device* _device, Shader* _shader)
 {
 	SetShader(_shader);
 	CreateVertexBuffer(_device);
+	CreateIndexBuffer(_device);
 }
 
 void Mesh::CreateVertexBuffer(ID3D12Device* _device)
 {
 	Vertex triangleVertices[] =
 	{
-		{{-0.5f, 0.0f, 0.0f}, {1.0f,0.0f,0.0f,1.0f}},
-		{{-0.25f, 0.25f, 0.0f}, {0.0f,1.0f,0.0f,1.0f}},
-		{{-0.25f, -0.25f, 0.0f}, {0.0f,0.0f,1.0f,1.0f}},
-		
+		{{0.0f,0.0f,0.0f}, {1.0f,0.0f,0.0f,1.0f}},
+		{{-0.50f,0.0f,0.0f}, {0.0f,1.0f,0.0f,1.0f}},
+		{{-0.25f, 0.5f,0.0f}, {0.0f,0.0f,1.0f,1.0f}},
+		{{-0.25f,0.5f,0.0f}, {1.0f,1.0f,1.0f,1.0f}},
 		{{0.5f, 0.0f, 0.0f} , {1.0f, 1.0f, 0.0f, 1.0f}},
-		{{0.0f, 0.5f, 0.0f}, {1.0f, 1.0f, 1.0f, 1.0f}},
-		{{0.5f, 0.75f, 0.0f}, {1.0f,0.0f,1.0f,1.0f}}
+		{{0.25f, -0.5f, 0.0f}, {0.294f, 0.0f, 0.51f, 1.0f}},
+		{{-0.25f, -0.5f, 0.0f}, {0.502f,0.0f,0.502f,1.0f}}
 	};
 
 	auto heapPropertices = CD3DX12_HEAP_PROPERTIES(D3D12_HEAP_TYPE_UPLOAD);
@@ -46,7 +50,16 @@ void Mesh::CreateVertexBuffer(ID3D12Device* _device)
 
 void Mesh::Render(ID3D12GraphicsCommandList* _commandList)
 {
-	_commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_POINTLIST);
+	_commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLESTRIP);
 	_commandList->IASetVertexBuffers(0, 1, &m_vertexBufferView);
 	_commandList->DrawInstanced(3, 1, 0, 0);
+}
+
+void Mesh::CreateIndexBuffer(ID3D12Device* _device)
+{
+	unsigned short iList[] = {
+		0,1,2, 0,2,3, 0,3,4, 0,4,5, 0,5,6, 0,6,1
+	};
+
+	m_indexBufferSize = sizeof(iList);
 }
