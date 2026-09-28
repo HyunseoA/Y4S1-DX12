@@ -22,6 +22,7 @@ public:
 	HWND GetHWND() const { return m_hwnd; }
 	int GetWindowWidth() const { return m_windowWidth; }
 	int GetWindowHeight() const { return m_windowHeight; }
+	bool* GetKeyStates() { return m_keyStates; }
 
 	void Create(HINSTANCE _hInstance, int _showWnd, WindowMode _mode);
 
@@ -44,4 +45,5 @@ private:
 	int m_windowHeight;
 	int m_monitorWidth;
 	int m_monitorHeight;
+	bool m_keyStates[256];
 };

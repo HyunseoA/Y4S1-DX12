@@ -14,6 +14,7 @@ WindowController::WindowController()
 	m_windowHeight = 0;
 	m_monitorWidth = 0;
 	m_monitorHeight = 0;
+	memset(m_keyStates, 0, 256);
 }
 
 void WindowController::Create(HINSTANCE _hInstance, int _showWnd, WindowMode _mode)
@@ -101,6 +102,7 @@ void WindowController::Initialize(HINSTANCE _hInstance, int _showWnd, WindowMode
 
 LRESULT CALLBACK WndProc(HWND _hwnd, UINT _message, WPARAM _wParam, LPARAM _lParam)
 {
+	WindowController* wc = &WindowController::GetInstance();
 	bool processed = true;
 	switch (_message)
 	{
@@ -111,9 +113,11 @@ LRESULT CALLBACK WndProc(HWND _hwnd, UINT _message, WPARAM _wParam, LPARAM _lPar
 			if (_wParam == VK_ESCAPE)
 			{
 				PostQuitMessage(0);
-				return 0;
 			}
-			else processed = false;
+			wc->GetKeyStates()[_wParam] = false;
+			break;
+		case WM_KEYDOWN:
+			wc->GetKeyStates()[_wParam] = true;
 			break;
 		default:
 			processed = false;
