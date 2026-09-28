@@ -9,13 +9,15 @@ public:
 	Renderer();
 	virtual ~Renderer();
 
+	static const UINT GetFrameCount() { return m_frameCount; }
+	UINT GetFrameIndex() const { return m_frameIndex; }
 	ComPtr<ID3D12Device> GetDevice() const { return m_device; }
 	ComPtr<IDXGISwapChain3>& GetSwapChain() { return m_swapChain; }
 	ComPtr<ID3D12DescriptorHeap>& GetRTVHeap() { return m_rtvHeap; }
 	float* GetBGColor() { return m_bgColor; }
 
 	void ConfigurePipeline(bool _useWarpDevice, HWND _hwnd, int _wWidth, int _wHeight);
-	void Render(IRenderable* _renderable);
+	void Render(IRenderable* _renderable, XMMATRIX _viewProj);
 	void Destroy();
 
 private:
@@ -31,7 +33,7 @@ private:
 	void CreateFence();
 	void PopulateCommandList();
 	void CreateViewPort(int _wWidth, int _wHeight);
-	void PopulateCommandList(IRenderable* _renderable);
+	void PopulateCommandList(IRenderable* _renderable, XMMATRIX _viewProj);
 	void WaitForPreviousFrame();
 	
 

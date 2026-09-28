@@ -6,22 +6,26 @@
 #include <Windows.h>
 #include <algorithm>
 #include <wrl.h>
+#include <iostream>
+
+using Microsoft::WRL::ComPtr;
+using namespace std;
 
 #include <d3d12.h>
 #include <dxgi1_6.h>
 #include <d3dcompiler.h>
 #include <DirectXMath.h>
+using namespace DirectX;
 
 #include "Singleton.h"
 #include "include/d3dx12/d3dx12.h"
+#include "Camera.h"
 #include "WindowController.h"
 #include "IRenderable.h"
 #include "Renderer.h"
 #include "Shader.h"
 #include "Mesh.h"
 
-using Microsoft::WRL::ComPtr;
-using namespace std;
 
 #define M_ASSERT(_cond, _msg) \
 	if (!(_cond)) { OutputDebugStringA(_msg); OutputDebugStringA(GetError()); std::abort();}

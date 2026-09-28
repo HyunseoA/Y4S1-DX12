@@ -190,11 +190,11 @@ void Renderer::CreateFence()
 	M_ASSERT(m_fenceEvent != nullptr, "Failed to create fence event.");
 }
 
-void Renderer::Render(IRenderable* _renderable)
+void Renderer::Render(IRenderable* _renderable, XMMATRIX _viewProj)
 {
 	if (!m_initialized) return;
 
-	PopulateCommandList(_renderable);
+	PopulateCommandList(_renderable, _viewProj);
 	ID3D12CommandList* ppCommandLists[] = { m_commandList.Get() };
 	m_commandQueue->ExecuteCommandLists(_countof(ppCommandLists), ppCommandLists);
 	M_ASSERT(SUCCEEDED(m_swapChain->Present(1, 0)), "Failed to present swap chain.");
@@ -208,7 +208,7 @@ void Renderer::Destroy()
 	CloseHandle(m_fenceEvent);
 }
 
-void Renderer::PopulateCommandList(IRenderable* _renderable)
+void Renderer::PopulateCommandList(IRenderable* _renderable, XMMATRIX _viewProj)
 {
 	M_ASSERT(SUCCEEDED(m_commandAllocator->Reset()), "Failed to reset command allocator.");
 	M_ASSERT(SUCCEEDED(m_commandList->Reset(m_commandAllocator.Get(), _renderable->GetShader()->GetPipelineState().Get())), "Failed to reset command list.");
@@ -222,9 +222,9 @@ void Renderer::PopulateCommandList(IRenderable* _renderable)
 	m_commandList->RSSetViewports(1, &m_viewPort);
 	m_commandList->RSSetScissorRects(1, &m_scissorRect);
 
-	_renderable->GetShader()->SetPipelineState(m_commandList.Get());
+	_renderable->GetShader()->SetPipelineState(m_commandList.Get(), m_frameIndex);
 	m_commandList->ClearRenderTargetView(rtvHandle, m_bgColor, 0, nullptr);
-	_renderable->Render(m_commandList.Get());
+	_renderable->Render(m_commandList.Get(), _viewProj);
 
 	barrier = CD3DX12_RESOURCE_BARRIER::Transition(m_renderTargets[m_frameIndex].Get(),
 		D3D12_RESOURCE_STATE_RENDER_TARGET, D3D12_RESOURCE_STATE_PRESENT);
