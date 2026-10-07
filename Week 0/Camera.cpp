@@ -14,7 +14,7 @@ Camera::Camera(int _width, int _height)
 	// Ortho
 	// m_projection = XMMatrixOrthographicLH(_width, _height, 0.1f, 100f);
 
-	XMVECTOR camPos = { 0.0f, 0.0f, -6.0f };
+	XMVECTOR camPos = { 0.0f, 0.0f, -1.0f };
 	XMVECTOR lookAt = { 0.0f, 0.0f, 0.0f };
 	XMVECTOR camUp = { 0.0f, 1.0f, 0.0f };
 	XMMATRIX view = XMMatrixLookAtLH(camPos, lookAt, camUp);

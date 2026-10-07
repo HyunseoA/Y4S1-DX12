@@ -1,4 +1,6 @@
 #include "GameController.h"
+#include "ToolsController.h"
+#include "Renderer.h"
 #include "Unit.h"
 
 GameController::GameController()
@@ -29,9 +31,9 @@ void GameController::Run()
 	m_toolsC->ShowForm();
 
 	Shader shader = Shader();
-	shader.Initialize(L"shader.hlsl", m_renderer->GetDevice().Get());
+	shader.Initialize(L"shader.hlsl");
 	Unit unit = Unit();
-	unit.Initialize(m_renderer->GetDevice().Get(), &shader);
+	unit.Initialize(&shader);
 
 	MSG msg = {};
 	bool running = true;

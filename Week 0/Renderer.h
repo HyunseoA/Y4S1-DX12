@@ -1,6 +1,7 @@
 #pragma once
 
 #include "StandardIncludes.h"
+#include "CommandController.h"
 using Microsoft::WRL::ComPtr;
 
 class Renderer : public Singleton<Renderer>
@@ -14,11 +15,13 @@ public:
 	ComPtr<ID3D12Device> GetDevice() const { return m_device; }
 	ComPtr<IDXGISwapChain3>& GetSwapChain() { return m_swapChain; }
 	ComPtr<ID3D12DescriptorHeap>& GetRTVHeap() { return m_rtvHeap; }
+	CommandController* GetCommands() { return m_commands; }
 	float* GetBGColor() { return m_bgColor; }
 
 	void ConfigurePipeline(bool _useWarpDevice, HWND _hwnd, int _wWidth, int _wHeight);
 	void Render(IRenderable* _renderable, XMMATRIX _viewProj);
 	void Destroy();
+	void WaitForPreviousFrame();
 
 private:
 	UINT EnableDebugLayer();
@@ -34,7 +37,6 @@ private:
 	void PopulateCommandList();
 	void CreateViewPort(int _wWidth, int _wHeight);
 	void PopulateCommandList(IRenderable* _renderable, XMMATRIX _viewProj);
-	void WaitForPreviousFrame();
 	
 
 
@@ -48,6 +50,7 @@ private:
 	ComPtr<ID3D12CommandAllocator> m_commandAllocator;
 	ComPtr<ID3D12GraphicsCommandList> m_commandList;
 	ComPtr<ID3D12Fence> m_fence;
+	CommandController* m_commands;
 	CD3DX12_VIEWPORT m_viewPort;
 	CD3DX12_RECT m_scissorRect;
 	UINT m_frameIndex;

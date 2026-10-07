@@ -22,6 +22,7 @@ Renderer::Renderer()
 	memset(m_bgColor, 0, sizeof(float) * 4);
 	m_viewPort = {};
 	m_scissorRect = {};
+	m_commands = nullptr;
 }
 
 Renderer::~Renderer()
@@ -34,6 +35,8 @@ void Renderer::ConfigurePipeline(bool _useWarpDevice, HWND _hwnd, int _wWidth, i
 	UINT dxgiFactoryFlags = EnableDebugLayer();
 	M_ASSERT(SUCCEEDED(CreateDXGIFactory2(dxgiFactoryFlags, IID_PPV_ARGS(&m_factory))), "Failed to create DXGI factory.");
 	CreateDevice(_useWarpDevice);
+	m_commands = new CommandController();
+	m_commands->Create(m_device.Get());
 	CreateCommandQueue();
 	CreateSwapChain(_hwnd, _wWidth, _wHeight);
 	CreateRenderTargetView();
@@ -140,13 +143,9 @@ void Renderer::CreateSwapChain(HWND _hwnd, int _wWidth, int _wHeight)
 	swapChainDesc.SampleDesc.Count = 1;
 
 	ComPtr<IDXGISwapChain1> swapChain;
-	M_ASSERT(SUCCEEDED(m_factory->CreateSwapChainForHwnd(
-		m_commandQueue.Get(),
-		_hwnd,
-		&swapChainDesc,
-		nullptr,
-		nullptr,
-		&swapChain)), "Failed to create swap chain.");
+	M_ASSERT(SUCCEEDED(m_factory->CreateSwapChainForHwnd(m_commands->GetCommandQueue().Get(), _hwnd, &swapChainDesc,
+		nullptr, nullptr, &swapChain)), 
+		"Failed to create swap chain.");
 	M_ASSERT(SUCCEEDED(swapChain.As(&m_swapChain)), "Failed to cast swap chain.");
 	m_frameIndex = m_swapChain->GetCurrentBackBufferIndex();
 }
@@ -195,8 +194,7 @@ void Renderer::Render(IRenderable* _renderable, XMMATRIX _viewProj)
 	if (!m_initialized) return;
 
 	PopulateCommandList(_renderable, _viewProj);
-	ID3D12CommandList* ppCommandLists[] = { m_commandList.Get() };
-	m_commandQueue->ExecuteCommandLists(_countof(ppCommandLists), ppCommandLists);
+	m_commands->Execute();
 	M_ASSERT(SUCCEEDED(m_swapChain->Present(1, 0)), "Failed to present swap chain.");
 
 	WaitForPreviousFrame();
@@ -206,38 +204,30 @@ void Renderer::Destroy()
 {
 	WaitForPreviousFrame();
 	CloseHandle(m_fenceEvent);
+	delete m_commands;
 }
 
 void Renderer::PopulateCommandList(IRenderable* _renderable, XMMATRIX _viewProj)
 {
-	M_ASSERT(SUCCEEDED(m_commandAllocator->Reset()), "Failed to reset command allocator.");
-	M_ASSERT(SUCCEEDED(m_commandList->Reset(m_commandAllocator.Get(), _renderable->GetShader()->GetPipelineState().Get())), "Failed to reset command list.");
-	
-	auto barrier = CD3DX12_RESOURCE_BARRIER::Transition(m_renderTargets[m_frameIndex].Get(),
-		D3D12_RESOURCE_STATE_PRESENT, D3D12_RESOURCE_STATE_RENDER_TARGET);
-	m_commandList->ResourceBarrier(1, &barrier);
+	m_commands->Reset(_renderable->GetShader()->GetPipelineState().Get());
+	m_commands->AddBarrier(m_renderTargets[m_frameIndex].Get(), D3D12_RESOURCE_STATE_PRESENT, D3D12_RESOURCE_STATE_RENDER_TARGET);
 
 	CD3DX12_CPU_DESCRIPTOR_HANDLE rtvHandle(m_rtvHeap->GetCPUDescriptorHandleForHeapStart(), m_frameIndex, m_rtvDescriptorSize);
-	m_commandList->OMSetRenderTargets(1, &rtvHandle, FALSE, nullptr);
-	m_commandList->RSSetViewports(1, &m_viewPort);
-	m_commandList->RSSetScissorRects(1, &m_scissorRect);
+	auto c = m_commands->GetCommandList().Get();
+	c->OMSetRenderTargets(1, &rtvHandle, FALSE, nullptr);
+	c->RSSetViewports(1, &m_viewPort);
+	c->RSSetScissorRects(1, &m_scissorRect);
+	c->ClearRenderTargetView(rtvHandle, m_bgColor, 0, nullptr);
 
-	_renderable->GetShader()->SetPipelineState(m_commandList.Get(), m_frameIndex);
-	m_commandList->ClearRenderTargetView(rtvHandle, m_bgColor, 0, nullptr);
-	_renderable->Render(m_commandList.Get(), _viewProj);
-
-	barrier = CD3DX12_RESOURCE_BARRIER::Transition(m_renderTargets[m_frameIndex].Get(),
-		D3D12_RESOURCE_STATE_RENDER_TARGET, D3D12_RESOURCE_STATE_PRESENT);
-
-	m_commandList->ResourceBarrier(1, &barrier);
-
-	M_ASSERT(SUCCEEDED(m_commandList->Close()), "Failed to close command list.");
+	_renderable->Render(_viewProj);
+	m_commands->AddBarrier(m_renderTargets[m_frameIndex].Get(), D3D12_RESOURCE_STATE_RENDER_TARGET, D3D12_RESOURCE_STATE_PRESENT);
+	m_commands->Close();
 }
 
 void Renderer::WaitForPreviousFrame()
 {
 	const UINT64 fence = m_fenceValue;
-	M_ASSERT(SUCCEEDED(m_commandQueue->Signal(m_fence.Get(), fence)), "Failed to signal fence.");
+	M_ASSERT(SUCCEEDED(m_commands->GetCommandQueue().Get()->Signal(m_fence.Get(), fence)), "Failed to signal fence.");
 	m_fenceValue++;
 	
 	if (m_fence->GetCompletedValue() < fence)
