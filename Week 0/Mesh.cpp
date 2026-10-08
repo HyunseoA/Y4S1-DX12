@@ -26,7 +26,7 @@ void Mesh::Initialize(Shader* _shader)
 	CreateVertexBuffer();
 	CreateIndexBuffer();
 	Texture* t = new Texture();
-	t->Initialize(_shader->GetDescrHeap().Get());
+	t->Initialize(L"..\\Assets\\Textures\\Wood.dds", _shader->GetDescrHeap().Get());
 	SetTexture(t);
 }
 
@@ -34,9 +34,10 @@ void Mesh::CreateVertexBuffer()
 {
 	Vertex triangleVertices[] =
 	{
-		{ { 0.00f,  0.25f, 0.0f}, {0.5f, 0.0f}},
-		{ { 0.25f, -0.25f, 0.0f}, {1.0f, 1.0f}},
-		{ {-0.25f, -0.25f, 0.0f}, {0.0f, 1.0f}}
+		{ {-0.25f,  0.25f, 0.0f}, {1.0f,0.0f,0.0f,1.0f}, { 0.0f, 0.0f }},
+		{ { 0.25f, -0.25f, 0.0f}, {0.0f,1.0f,0.0f,1.0f}, { 1.0f, 1.0f }},
+		{ {-0.25f, -0.25f, 0.0f}, {0.0f,0.0f,1.0f,1.0f}, { 0.0f, 1.0f }},
+		{ { 0.25f,  0.25f, 0.0f}, {1.0f,0.0f,0.0f,1.0f}, { 1.0f, 0.0f }}
 	};
 
 	auto heapPropertices = CD3DX12_HEAP_PROPERTIES(D3D12_HEAP_TYPE_UPLOAD);
@@ -62,7 +63,6 @@ void Mesh::CreateVertexBuffer()
 void Mesh::Render(XMMATRIX _viewProj)
 {
 	GetShader()->SetPipelineState();
-	GetTexture()->SetPipelineState(GetShader()->GetDescrHeap().Get());
 
 	auto r = &Renderer::GetInstance();
 	auto c = r->GetCommands()->GetCommandList().Get();
@@ -78,7 +78,7 @@ void Mesh::Render(XMMATRIX _viewProj)
 void Mesh::CreateIndexBuffer()
 {
 	unsigned short iList[] = {
-		0,1,2
+		0,1,2,0,3,1
 	};
 
 	m_indexBufferSize = sizeof(iList);
