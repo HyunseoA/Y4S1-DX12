@@ -1,5 +1,6 @@
 #include "GameController.h"
 #include "Unit.h"
+using namespace std;
 
 GameController::GameController()
 {
@@ -45,10 +46,13 @@ void GameController::Run()
 		}
 		if (!running) break;
 
-		m_renderer->GetBGColor()[0] = (float)m_toolsC->GetRedData();
-		m_renderer->GetBGColor()[1] = (float)m_toolsC->GetGreenData();
-		m_renderer->GetBGColor()[2] = (float)m_toolsC->GetBlueData();
-		
+
+		unit.setY(m_toolsC->GetYData() / 200);
+		unit.setU(m_toolsC->GetUData() / 200);
+		unit.setV(m_toolsC->GetVData() / 200);
+		unit.setInv(m_toolsC->GetInvData());
+
+
 		auto pos = unit.GetPosition();
 		auto rot = unit.GetRotation();
 		auto scl = unit.GetScale();

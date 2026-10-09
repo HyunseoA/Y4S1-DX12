@@ -12,22 +12,28 @@ void __stdcall ShowToolsForm()
 }
 
 extern "C" __declspec(dllexport)
-bool __stdcall GetToolsRedData()
+float __stdcall GetToolsYData()
 {
 	ToolsForm^ form = (ToolsForm^)Application::OpenForms[0];
-	return form->checkBoxRed->Checked;
+	return form->trackBarY->Value;
 }
 
 extern "C" __declspec(dllexport)
-bool __stdcall GetToolsGreenData()
+float __stdcall GetToolsUData()
 {
 	ToolsForm^ form = (ToolsForm^)Application::OpenForms[0];
-	return form->checkBoxGreen->Checked;
+	return form->trackBarU->Value;
 }
 
 extern "C" __declspec(dllexport)
-bool __stdcall GetToolsBlueData()
+float __stdcall GetToolsVData()
 {
 	ToolsForm^ form = (ToolsForm^)Application::OpenForms[0];
-	return form->checkBoxBlue->Checked;
+	return form->trackBarV->Value;
+}
+extern "C" __declspec(dllexport)
+bool __stdcall GetToolsInvData()
+{
+	ToolsForm^ form = (ToolsForm^)Application::OpenForms[0];
+	return form->checkBoxINV->Checked;
 }

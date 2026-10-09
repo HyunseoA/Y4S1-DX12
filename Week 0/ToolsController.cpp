@@ -4,9 +4,9 @@ ToolsController::ToolsController()
 {
 	m_module = nullptr;
 	m_showForm = nullptr;
-	m_getRedData = nullptr;
-	m_getGreenData = nullptr;
-	m_getBlueData = nullptr;
+	m_getYData = nullptr;
+	m_getUData = nullptr;
+	m_getVData = nullptr;
 }
 
 ToolsController::~ToolsController()
@@ -21,12 +21,17 @@ void ToolsController::LoadToolsLibrary()
 	FARPROC address = GetProcAddress(m_module, "ShowToolsForm");
 	m_showForm = reinterpret_cast<ShowToolsForm>(address);
 
-	address = GetProcAddress(m_module, "GetToolsRedData");
-	m_getRedData = reinterpret_cast<GetToolsRedData>(address);
+	address = GetProcAddress(m_module, "GetToolsYData");
+	m_getYData = reinterpret_cast<GetToolsYData>(address);
 
-	address = GetProcAddress(m_module, "GetToolsGreenData");
-	m_getGreenData = reinterpret_cast<GetToolsGreenData>(address);
+	address = GetProcAddress(m_module, "GetToolsUData");
+	m_getUData = reinterpret_cast<GetToolsUData>(address);
 
-	address = GetProcAddress(m_module, "GetToolsBlueData");
-	m_getBlueData = reinterpret_cast<GetToolsBlueData>(address);
+	address = GetProcAddress(m_module, "GetToolsVData");
+	m_getVData = reinterpret_cast<GetToolsVData>(address);
+
+	address = GetProcAddress(m_module, "GetToolsInvData");
+	m_getInvData = reinterpret_cast<GetToolsInvData>(address);
+
+
 }

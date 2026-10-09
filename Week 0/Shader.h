@@ -7,6 +7,7 @@ struct Vertex
 {
 	XMFLOAT3 position;
 	XMFLOAT4 color;
+	XMFLOAT4 yuv;
 };
 
 struct alignas(256) ConstantBuffer

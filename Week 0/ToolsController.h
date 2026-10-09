@@ -9,22 +9,25 @@ public:
 	virtual ~ToolsController();
 
 	typedef void(__stdcall* ShowToolsForm)();
-	typedef bool(__stdcall* GetToolsRedData)();
-	typedef bool(__stdcall* GetToolsGreenData)();
-	typedef bool(__stdcall* GetToolsBlueData)();
+	typedef float(__stdcall* GetToolsYData)();
+	typedef float(__stdcall* GetToolsUData)();
+	typedef float(__stdcall* GetToolsVData)();
+	typedef bool(__stdcall* GetToolsInvData)();
 
 	void ShowForm() const { return m_showForm(); }
-	int GetRedData() const { return m_getRedData(); }
-	int GetGreenData() const { return m_getGreenData(); }
-	int GetBlueData() const { return m_getBlueData(); }
+	float GetYData() const { return m_getYData(); }
+	float GetUData() const { return m_getUData(); }
+	float GetVData() const { return m_getVData(); }
+	bool GetInvData() const { return m_getInvData(); }
 
 	void LoadToolsLibrary();
 
 private:
 	HMODULE m_module;
 	ShowToolsForm m_showForm;
-	GetToolsRedData m_getRedData;
-	GetToolsGreenData m_getGreenData;
-	GetToolsBlueData m_getBlueData;
+	GetToolsYData m_getYData;
+	GetToolsUData m_getUData;
+	GetToolsVData m_getVData;
+	GetToolsInvData m_getInvData;
 };
 
