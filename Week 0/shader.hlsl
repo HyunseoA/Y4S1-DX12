@@ -7,8 +7,7 @@ struct PSInput
 {
     float4 position : SV_POSITION;
     float4 color : COLOR;
-    float3 yuv : YUV;
-    bool inv : INV;
+    float4 yuv : YUV;
 };
 
 
@@ -18,25 +17,30 @@ PSInput VSMain(float3 position : POSITION, float4 color : COLOR, float4 yuv : YU
     
     result.position = mul(float4(position, 1.0f), WVP);
     result.color = color;
-    result.yuv = float3(yuv.x, yuv.y, yuv.z);
-    result.inv = yuv.w;
+    result.yuv = yuv;
     return result;
 }
 
 float4 PSMain(PSInput input) : SV_TARGET
 {
-    float r = input.yuv.x + (1.14 * input.yuv.z);
-    float g = input.yuv.x - (0.395 * input.yuv.y) - (0.581 * input.yuv.z);
-    float b = input.yuv.x + (2.032 * input.yuv.y);
-    float4 yuvColor = (r, g, b, 1.0f);
-    float4 resultColor = yuvColor;
-    if (input.inv == 1)
+    float a = (0.299 * input.color.x) + (0.587 * input.color.y) + (0.114 * input.color.z);
+    float b = (-0.147 * input.color.x) + (-0.289 * input.color.y) + (0.436 * input.color.z);
+    float c = (0.615 * input.color.x) + (-0.515 * input.color.y) + (-0.100 * input.color.z);
+    a = a * input.yuv.x;
+    b = b * input.yuv.y;
+    c = c * input.yuv.z;
+    float x = a + (1.140 * c);
+    float y = a + (-0.395 * b) + (-0.581 * c);
+    float z = a + (2.032 * b);
+    input.color.x = x;
+    input.color.y = y;
+    input.color.z = z;
+    if (input.yuv.w == 1)
     {
-        resultColor.x = 1 - resultColor.x;
-        resultColor.y = 1 - resultColor.y;
-        resultColor.z = 1 - resultColor.z;
+        input.color.x = 1 - input.color.x;
+        input.color.y = 1 - input.color.y;
+        input.color.z = 1 - input.color.z;
     }
-    input.color = resultColor;
     return input.color;
 
 }

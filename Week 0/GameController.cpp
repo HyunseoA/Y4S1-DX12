@@ -46,10 +46,10 @@ void GameController::Run()
 		}
 		if (!running) break;
 
-
-		unit.setY(m_toolsC->GetYData() / 200);
-		unit.setU(m_toolsC->GetUData() / 200);
-		unit.setV(m_toolsC->GetVData() / 200);
+		unit.refresh(m_renderer->GetDevice().Get());
+		unit.setY(m_toolsC->GetYData() / 100);
+		unit.setU(m_toolsC->GetUData() / 100);
+		unit.setV(m_toolsC->GetVData() / 100);
 		unit.setInv(m_toolsC->GetInvData());
 
 

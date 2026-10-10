@@ -7,8 +7,8 @@ Mesh::Mesh()
 	m_indexBufferSize = 0;
 	m_indexBuffer = nullptr;
 	m_indexBufferView = {};
-	memset(&yuv, 0, sizeof(yuv));
 	inv = false;
+	y, u, v = 0;
 }
 
 void Mesh::Initialize(ID3D12Device* _device, Shader* _shader)
@@ -22,15 +22,14 @@ void Mesh::CreateVertexBuffer(ID3D12Device* _device)
 {
 	Vertex triangleVertices[] =
 	{
-		{{0.0f,0.0f,0.0f}, {1.0f,0.0f,0.0f,1.0f}, {yuv[0],yuv[1],yuv[2],(float)inv}},
-		{{-0.50f,0.0f,0.0f}, {0.0f,1.0f,0.0f,1.0f}, {yuv[0],yuv[1],yuv[2],(float)inv}},
-		{{-0.25f, 0.5f,0.0f}, {0.0f,0.0f,1.0f,1.0f}, {yuv[0],yuv[1],yuv[2],(float)inv}},
-		{{0.25f,0.5f,0.0f}, {1.0f,1.0f,1.0f,1.0f}, {yuv[0],yuv[1],yuv[2],(float)inv}},
-		{{0.5f, 0.0f, 0.0f} , {1.0f, 1.0f, 0.0f, 1.0f}, {yuv[0],yuv[1],yuv[2],(float)inv}},
-		{{0.25f, -0.5f, 0.0f}, {0.294f, 0.0f, 0.51f, 1.0f}, {yuv[0],yuv[1],yuv[2],(float)inv}},
-		{{-0.25f, -0.5f, 0.0f}, {0.502f,0.0f,0.502f,1.0f}, {yuv[0],yuv[1],yuv[2],(float)inv}}
+		{{0.0f,0.0f,0.0f}, {1,0,0,1.0f}, {y,u,v,(float)inv}},
+		{{-0.50f,0.0f,0.0f}, {0.0f,1.0f,0.0f,1.0f}, {y,u,v,(float)inv}},
+		{{-0.25f, 0.5f,0.0f}, {0.0f,0.0f,1.0f,1.0f}, {y,u,v,(float)inv}},
+		{{0.25f,0.5f,0.0f}, {1.0f,1.0f,1.0f,1.0f}, {y,u,v,(float)inv}},
+		{{0.5f, 0.0f, 0.0f} , {1.0f, 1.0f, 0.0f, 1.0f}, {y,u,v,(float)inv}},
+		{{0.25f, -0.5f, 0.0f}, {0.294f, 0.0f, 0.51f, 1.0f}, {y,u,v,(float)inv}},
+		{{-0.25f, -0.5f, 0.0f}, {0.502f,0.0f,0.502f,1.0f}, {y,u,v,(float)inv}}
 	};
-
 	auto heapPropertices = CD3DX12_HEAP_PROPERTIES(D3D12_HEAP_TYPE_UPLOAD);
 	auto resourceDescr = CD3DX12_RESOURCE_DESC::Buffer(sizeof(triangleVertices));
 	M_ASSERT(SUCCEEDED(_device->CreateCommittedResource(&heapPropertices, D3D12_HEAP_FLAG_NONE, &resourceDescr,
@@ -54,7 +53,12 @@ void Mesh::Render(ID3D12GraphicsCommandList* _commandList, XMMATRIX _viewProj)
 {
 	ConstantBuffer* cbData = &GetShader()->GetConstantData()[Renderer::GetInstance().GetFrameIndex()];
 	XMStoreFloat4x4(&cbData->WVP, XMMatrixTranspose(_viewProj));
-	cout << inv << endl;
+	//cout << yuv[0] << ", " << yuv[1] << ", " << yuv[2] << endl;
+	
+	
+
+
+	//cout << save << endl;
 	_commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLESTRIP);
 	_commandList->IASetVertexBuffers(0, 1, &m_vertexBufferView);
 	_commandList->IASetIndexBuffer(&m_indexBufferView);
@@ -85,4 +89,31 @@ void Mesh::CreateIndexBuffer(ID3D12Device* _device)
 	m_indexBufferView.BufferLocation = m_indexBuffer->GetGPUVirtualAddress();
 	m_indexBufferView.SizeInBytes = m_indexBufferSize;
 	m_indexBufferView.Format = DXGI_FORMAT_R16_UINT;
+}
+
+void Mesh::refresh(ID3D12Device* _device)
+{
+	
+	Vertex triangleVertices[] =
+	{
+		{{0.0f,0.0f,0.0f}, {1,0,0,1.0f}, {y,u,v,(float)inv}},
+		{{-0.50f,0.0f,0.0f}, {0.0f,1.0f,0.0f,1.0f}, {y,u,v,(float)inv}},
+		{{-0.25f, 0.5f,0.0f}, {0.0f,0.0f,1.0f,1.0f}, {y,u,v,(float)inv}},
+		{{0.25f,0.5f,0.0f}, {1.0f,1.0f,1.0f,1.0f}, {y,u,v,(float)inv}},
+		{{0.5f, 0.0f, 0.0f} , {1.0f, 1.0f, 0.0f, 1.0f}, {y,u,v,(float)inv}},
+		{{0.25f, -0.5f, 0.0f}, {0.294f, 0.0f, 0.51f, 1.0f}, {y,u,v,(float)inv}},
+		{{-0.25f, -0.5f, 0.0f}, {0.502f,0.0f,0.502f,1.0f}, {y,u,v,(float)inv}}
+	};
+	
+	cout << y << ", " << u << ", " << v << endl;
+	UINT8* pVertexDataBegin;
+	CD3DX12_RANGE readRange(0, 0);
+	M_ASSERT(SUCCEEDED(m_vertexBuffer->Map(0, &readRange, reinterpret_cast<void**>(&pVertexDataBegin))),
+		"Failed to map vertex buffer");
+	memcpy(pVertexDataBegin, triangleVertices, sizeof(triangleVertices));
+	m_vertexBuffer->Unmap(0, nullptr);
+
+	m_vertexBufferView.BufferLocation = m_vertexBuffer->GetGPUVirtualAddress();
+	m_vertexBufferView.StrideInBytes = sizeof(Vertex);
+	m_vertexBufferView.SizeInBytes = sizeof(triangleVertices);
 }
