@@ -14,39 +14,33 @@ public:
 	ComPtr<ID3D12Device> GetDevice() const { return m_device; }
 	ComPtr<IDXGISwapChain3>& GetSwapChain() { return m_swapChain; }
 	ComPtr<ID3D12DescriptorHeap>& GetRTVHeap() { return m_rtvHeap; }
+	CommandController* GetCommands() { return m_commands; }
 	float* GetBGColor() { return m_bgColor; }
 
 	void ConfigurePipeline(bool _useWarpDevice, HWND _hwnd, int _wWidth, int _wHeight);
 	void Render(IRenderable* _renderable, XMMATRIX _viewProj);
 	void Destroy();
+	void WaitForPreviousFrame();
 
 private:
 	UINT EnableDebugLayer();
 	void CreateDevice(bool _useWarpDevice);
-	void GetHardwareAdapter(_In_ IDXGIFactory1* _factory,
-							_Outptr_result_maybenull_ IDXGIAdapter1** _adapter,
-							bool reqHighPerfAdapter = false);
-	void CreateCommandQueue();
+	void GetHardwareAdapter(_In_ IDXGIFactory1* _factory, _Outptr_result_maybenull_ IDXGIAdapter1** _adapter, bool reqHighPerfAdapter = false);
 	void CreateSwapChain(HWND _hwnd, int _wWidth, int _wHeight);
 	void CreateRenderTargetView();
-	void CreateCommands();
 	void CreateFence();
 	void PopulateCommandList();
 	void CreateViewPort(int _wWidth, int _wHeight);
 	void PopulateCommandList(IRenderable* _renderable, XMMATRIX _viewProj);
-	void WaitForPreviousFrame();
 	
 
 
 	static const UINT m_frameCount = 2;
 	ComPtr<IDXGIFactory4> m_factory;
 	ComPtr<ID3D12Device> m_device;
-	ComPtr<ID3D12CommandQueue> m_commandQueue;
 	ComPtr<IDXGISwapChain3> m_swapChain;
 	ComPtr<ID3D12DescriptorHeap> m_rtvHeap;
 	ComPtr<ID3D12Resource> m_renderTargets[m_frameCount];
-	ComPtr<ID3D12CommandAllocator> m_commandAllocator;
-	ComPtr<ID3D12GraphicsCommandList> m_commandList;
 	ComPtr<ID3D12Fence> m_fence;
 	CD3DX12_VIEWPORT m_viewPort;
 	CD3DX12_RECT m_scissorRect;
