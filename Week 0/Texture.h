@@ -2,23 +2,26 @@
 
 #include "StandardIncludes.h"
 
+class DDSLoad;
+
 class Texture
 {
 public:
-	Texture();
-	virtual ~Texture() {}
 
-	void Initialize(ID3D12DescriptorHeap* _descrHeap);
+	Texture();
+	virtual ~Texture();
+
+	void Initialize(wstring _filename, ID3D12DescriptorHeap* _descrHeap);
 	void SetPipelineState(ID3D12DescriptorHeap* _descrHeap);
+
 private:
+
+	void LoadTextureFromFile(wstring _filename);
 	void CreateTexture();
 	void CreateShaderResourceView(ID3D12DescriptorHeap* _descrHeap);
 	void UploadTexture();
-	std::vector<UINT8> GenerateTextureData();
 
+	DDSLoad* m_ddsLoader;
 	ComPtr<ID3D12Resource> m_texture;
-	UINT m_width;
-	UINT m_height;
-	UINT m_pixelSize;
 };
 

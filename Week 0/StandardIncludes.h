@@ -8,7 +8,7 @@
 #include <wrl.h>
 #include <iostream>
 
-using Microsoft::WRL::ComPtr;
+using namespace Microsoft::WRL;
 using namespace std;
 
 #include <initguid.h>

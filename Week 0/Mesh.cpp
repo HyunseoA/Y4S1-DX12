@@ -26,7 +26,7 @@ void Mesh::Initialize(Shader* _shader)
 	CreateIndexBuffer();
 	
 	Texture* t = new Texture();
-	t->Initialize(_shader->GetDescrHeap().Get());
+	t->Initialize(L"..\\Assets\\Textures\\Wood.dds", _shader->GetDescrHeap().Get());
 	SetTexture(t);
 }
 
@@ -34,9 +34,10 @@ void Mesh::CreateVertexBuffer()
 {
 	Vertex triangleVertices[] =
 	{
-		{{0.0f, 0.25f, 0.0f}, {1.0f, 0.0f, 0.0f, 1.0f}, { 0.5f, 0.0f }},
-		{{0.25f, -0.25f, 0.0f}, {0.0f,1.0f,0.0f,1.0f}, { 1.0f, 1.0f }},
-		{{-0.25f, -0.25f, 0.0f}, {0.0f,0.0f,1.0f,1.0f}, { 0.0f, 1.0f }}
+		{{-0.25f,  0.25f, 0.0f}, {1.0f,0.0f,0.0f,1.0f}, {0.0f,0.0f}},
+		{{ 0.25f, -0.25f, 0.0f}, {0.0f,1.0f,0.0f,1.0f}, {1.0f,1.0f}},
+		{{-0.25f, -0.25f, 0.0f}, {0.0f,0.0f,1.0f,1.0f}, {0.0f,1.0f}},
+		{{ 0.25f,  0.25f, 0.0f}, {1.0f,0.0f,0.0f,1.0f}, {1.0f,0.0f}}
 	};
 
 	auto heapPropertices = CD3DX12_HEAP_PROPERTIES(D3D12_HEAP_TYPE_UPLOAD);
@@ -59,26 +60,10 @@ void Mesh::CreateVertexBuffer()
 	m_vertexBufferView.SizeInBytes = sizeof(triangleVertices);
 }
 
-void Mesh::Render(XMMATRIX _viewProj)
-{
-	GetShader()->SetPipelineState();
-	GetTexture()->SetPipelineState(GetShader()->GetDescrHeap().Get());
-
-	auto r = &Renderer::GetInstance();
-	auto c = r->GetCommands()->GetCommandList().Get();
-	ConstantBuffer* cbData = &GetShader()->GetConstantData()[r->GetFrameIndex()];
-	XMStoreFloat4x4(&cbData->WVP, XMMatrixTranspose(_viewProj));
-
-	c->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLESTRIP);
-	c->IASetVertexBuffers(0, 1, &m_vertexBufferView);
-	c->IASetIndexBuffer(&m_indexBufferView);
-	c->DrawIndexedInstanced(3, 1, 0, 0, 0);
-}
-
 void Mesh::CreateIndexBuffer()
 {
 	unsigned short iList[] = {
-		0,1,2
+		0,1,2, 0,1,3
 	};
 
 	m_indexBufferSize = sizeof(iList);
@@ -99,4 +84,20 @@ void Mesh::CreateIndexBuffer()
 	m_indexBufferView.BufferLocation = m_indexBuffer->GetGPUVirtualAddress();
 	m_indexBufferView.SizeInBytes = m_indexBufferSize;
 	m_indexBufferView.Format = DXGI_FORMAT_R16_UINT;
+}
+
+void Mesh::Render(XMMATRIX _viewProj)
+{
+	GetShader()->SetPipelineState();
+	GetTexture()->SetPipelineState(GetShader()->GetDescrHeap().Get());
+
+	auto r = &Renderer::GetInstance();
+	auto c = r->GetCommands()->GetCommandList().Get();
+	ConstantBuffer* cbData = &GetShader()->GetConstantData()[r->GetFrameIndex()];
+	XMStoreFloat4x4(&cbData->WVP, XMMatrixTranspose(_viewProj));
+
+	c->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLESTRIP);
+	c->IASetVertexBuffers(0, 1, &m_vertexBufferView);
+	c->IASetIndexBuffer(&m_indexBufferView);
+	c->DrawIndexedInstanced(m_indexBufferSize / sizeof(unsigned short), 1, 0, 0, 0);
 }
