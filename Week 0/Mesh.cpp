@@ -34,9 +34,9 @@ void Mesh::CreateVertexBuffer()
 {
 	Vertex triangleVertices[] =
 	{
-		{{0.0f, 0.25f, 0.0f}, {0.5f, 0.0f}},
-		{{0.25f, -0.25f, 0.0f}, {1.0f, 1.0f}},
-		{{-0.25f, -0.25f, 0.0f}, {0.0f, 1.0f}}
+		{{0.0f, 0.25f, 0.0f}, {1.0f, 0.0f, 0.0f, 1.0f}, { 0.5f, 0.0f }},
+		{{0.25f, -0.25f, 0.0f}, {0.0f,1.0f,0.0f,1.0f}, { 1.0f, 1.0f }},
+		{{-0.25f, -0.25f, 0.0f}, {0.0f,0.0f,1.0f,1.0f}, { 0.0f, 1.0f }}
 	};
 
 	auto heapPropertices = CD3DX12_HEAP_PROPERTIES(D3D12_HEAP_TYPE_UPLOAD);
