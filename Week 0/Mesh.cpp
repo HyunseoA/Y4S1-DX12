@@ -1,5 +1,7 @@
 #include "Mesh.h"
 #include "Renderer.h"
+#include "ShaderPhong.h"
+#include "VertexStructs.h"
 
 Mesh::Mesh()
 {
@@ -12,11 +14,11 @@ Mesh::Mesh()
 
 Mesh::~Mesh()
 {
-	Texture* t0 = GetTexture0();
+	Texture* t0 = GetTexDiffuse();
 	if (t0 != nullptr)
 	{
 		delete t0;
-		SetTexture0(nullptr);
+		SetTexDiffuse(nullptr);
 	}
 	Texture* t1 = GetTexture1();
 	if (t1 != nullptr)
@@ -29,11 +31,11 @@ void Mesh::Initialize(Shader* _shader)
 {
 	SetShader(_shader);
 	CreateVertexBuffer();
-	CreateIndexBuffer();
+	//CreateIndexBuffer();
 	
 	Texture* t0 = new Texture();
 	t0->Initialize(L"..\\Assets\\Textures\\Wood.dds", _shader);
-	SetTexture0(t0);
+	SetTexDiffuse(t0);
 
 	Texture* t1 = new Texture();
 	t1->Initialize(L"..\\Assets\\Textures\\Emoji.dds", _shader);
@@ -42,16 +44,49 @@ void Mesh::Initialize(Shader* _shader)
 
 void Mesh::CreateVertexBuffer()
 {
-	Vertex triangleVertices[] =
-	{
-		{{-0.25f,  0.25f, 0.0f}, {1.0f,0.0f,0.0f,1.0f}, {0.0f,0.0f}},
-		{{ 0.25f, -0.25f, 0.0f}, {0.0f,1.0f,0.0f,1.0f}, {1.0f,1.0f}},
-		{{-0.25f, -0.25f, 0.0f}, {0.0f,0.0f,1.0f,1.0f}, {0.0f,1.0f}},
-		{{ 0.25f,  0.25f, 0.0f}, {1.0f,0.0f,0.0f,1.0f}, {1.0f,0.0f}}
+	vector<float> triangleVertices =
+	{/* POSITION */ /*NORMAL*/ /* TEXCOORDS */
+	-0.5f, -0.5f, -0.5f, 0, 0,-1, 0, 1, // Front Face
+	-0.5f,  0.5f, -0.5f, 0, 0,-1, 0, 0,
+	 0.5f,  0.5f, -0.5f, 0, 0,-1, 1, 0,
+	-0.5f, -0.5f, -0.5f, 0, 0,-1, 0, 1,
+	 0.5f,  0.5f, -0.5f, 0, 0,-1, 1, 0,
+	 0.5f, -0.5f, -0.5f, 0, 0,-1, 1, 1,
+	-0.5f, -0.5f,  0.5f, 0, 0, 1, 1, 1, // Back Face
+	 0.5f, -0.5f,  0.5f, 0, 0, 1, 0, 1,
+	 0.5f,  0.5f,  0.5f, 0, 0, 1, 0, 0,
+	-0.5f, -0.5f,  0.5f, 0, 0, 1, 1, 1,
+	 0.5f,  0.5f,  0.5f, 0, 0, 1, 0, 0,
+	-0.5f,  0.5f,  0.5f, 0, 0, 1, 1, 0,
+	-0.5f,  0.5f, -0.5f, 0, 1, 0, 0, 1, // Top Face
+	-0.5f,  0.5f,  0.5f, 0, 1, 0, 0, 0,
+	 0.5f,  0.5f,  0.5f, 0, 1, 0, 1, 0,
+	-0.5f,  0.5f, -0.5f, 0, 1, 0, 0, 1,
+	 0.5f,  0.5f,  0.5f, 0, 1, 0, 1, 0,
+	 0.5f,  0.5f, -0.5f, 0, 1, 0, 1, 1,
+	-0.5f, -0.5f, -0.5f, 0,-1, 0, 1, 1, // Bottom Face
+	 0.5f, -0.5f, -0.5f, 0,-1, 0, 0, 1,
+	 0.5f, -0.5f,  0.5f, 0,-1, 0, 0, 0,
+	-0.5f, -0.5f, -0.5f, 0,-1, 0, 1, 1,
+	 0.5f, -0.5f,  0.5f, 0,-1, 0, 0, 0,
+	-0.5f, -0.5f,  0.5f, 0,-1, 0, 1, 0,
+	 0.5f, -0.5f, -0.5f, 1, 0, 0, 0, 1, // Right Face
+	 0.5f,  0.5f, -0.5f, 1, 0, 0, 0, 0,
+	 0.5f,  0.5f,  0.5f, 1, 0, 0, 1, 0,
+	 0.5f, -0.5f, -0.5f, 1, 0, 0, 0, 1,
+	 0.5f,  0.5f,  0.5f, 1, 0, 0, 1, 0,
+	 0.5f, -0.5f,  0.5f, 1, 0, 0, 1, 1,
+	-0.5f, -0.5f, -0.5f,-1, 0, 0, 1, 1, // Left Face
+	-0.5f, -0.5f,  0.5f,-1, 0, 0, 0, 1,
+	-0.5f,  0.5f,  0.5f,-1, 0, 0, 0, 0,
+	-0.5f, -0.5f, -0.5f,-1, 0, 0, 1, 1,
+	-0.5f,  0.5f,  0.5f,-1, 0, 0, 0, 0,
+	-0.5f,  0.5f, -0.5f,-1, 0, 0, 1, 0 
 	};
 
+	UINT vertexBufferSize = triangleVertices.size() * sizeof(float);
 	auto heapPropertices = CD3DX12_HEAP_PROPERTIES(D3D12_HEAP_TYPE_UPLOAD);
-	auto resourceDescr = CD3DX12_RESOURCE_DESC::Buffer(sizeof(triangleVertices));
+	auto resourceDescr = CD3DX12_RESOURCE_DESC::Buffer(vertexBufferSize);
 	auto device = Renderer::GetInstance().GetDevice().Get();
 	M_ASSERT(SUCCEEDED(device->CreateCommittedResource(&heapPropertices, D3D12_HEAP_FLAG_NONE, &resourceDescr,
 		D3D12_RESOURCE_STATE_GENERIC_READ, nullptr,
@@ -62,12 +97,12 @@ void Mesh::CreateVertexBuffer()
 	CD3DX12_RANGE readRange(0, 0);
 	M_ASSERT(SUCCEEDED(m_vertexBuffer->Map(0, &readRange, reinterpret_cast<void**>(&pVertexDataBegin))),
 		"Failed to map vertex buffer");
-	memcpy(pVertexDataBegin, triangleVertices, sizeof(triangleVertices));
+	memcpy(pVertexDataBegin, triangleVertices.data(), vertexBufferSize);
 	m_vertexBuffer->Unmap(0, nullptr);
 
 	m_vertexBufferView.BufferLocation = m_vertexBuffer->GetGPUVirtualAddress();
-	m_vertexBufferView.StrideInBytes = sizeof(Vertex);
-	m_vertexBufferView.SizeInBytes = sizeof(triangleVertices);
+	m_vertexBufferView.StrideInBytes = 8 * sizeof(float);
+	m_vertexBufferView.SizeInBytes = vertexBufferSize;
 }
 
 void Mesh::CreateIndexBuffer()
@@ -108,5 +143,5 @@ void Mesh::Render(XMMATRIX _viewProj)
 	c->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLESTRIP);
 	c->IASetVertexBuffers(0, 1, &m_vertexBufferView);
 	c->IASetIndexBuffer(&m_indexBufferView);
-	c->DrawIndexedInstanced(m_indexBufferSize / sizeof(unsigned short), 1, 0, 0, 0);
+	c->DrawIndexedInstanced(36, 1, 0, 0, 0);
 }

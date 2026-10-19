@@ -10,6 +10,10 @@ Shader::Shader()
 	m_constantBuffer = nullptr;
 	m_constantData = nullptr;
 	m_srvIndex = 0;
+
+	m_inputElementDescs = nullptr;
+	m_inputElemDescSize = 0;
+	m_shaderFile = nullptr;
 }
 
 unsigned int Shader::NextSRVIndex()
@@ -18,15 +22,15 @@ unsigned int Shader::NextSRVIndex()
 	return m_srvIndex;
 }
 
-void Shader::Initialize(LPCWSTR _shaderFile)
+void Shader::Initialize()
 {
-	CompileShader(_shaderFile);
+	CompileShader();
 	CreateRootSignature();
 	CreatePipelineState();
 	CreateConstantBuffer();
 }
 
-void Shader::CompileShader(LPCWSTR _shaderFile)
+void Shader::CompileShader()
 {
 #if defined(_DEBUG)
 	UINT compileFlags = D3DCOMPILE_DEBUG | D3DCOMPILE_SKIP_OPTIMIZATION;
@@ -35,9 +39,9 @@ void Shader::CompileShader(LPCWSTR _shaderFile)
 #endif
 
 	ID3DBlob* errorBlob = nullptr;
-	auto res = D3DCompileFromFile(_shaderFile, nullptr, nullptr, "VSMain", "vs_5_0", compileFlags, 0, &m_vertexShader, &errorBlob);
+	auto res = D3DCompileFromFile(m_shaderFile, nullptr, nullptr, "VSMain", "vs_5_0", compileFlags, 0, &m_vertexShader, &errorBlob);
 	M_ASSERT(SUCCEEDED(res), (const char*)errorBlob->GetBufferPointer());
-	res = D3DCompileFromFile(_shaderFile, nullptr, nullptr, "PSMain", "ps_5_0", compileFlags, 0, &m_pixelShader, &errorBlob);
+	res = D3DCompileFromFile(m_shaderFile, nullptr, nullptr, "PSMain", "ps_5_0", compileFlags, 0, &m_pixelShader, &errorBlob);
 	M_ASSERT(SUCCEEDED(res), (const char*)errorBlob->GetBufferPointer());
 }
 
@@ -68,15 +72,8 @@ void Shader::CreateRootSignature()
 
 void Shader::CreatePipelineState()
 {
-	D3D12_INPUT_ELEMENT_DESC inputElementDescs[] =
-	{
-		{"POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, 0, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0},
-		{"COLOR", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, 12, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0},
-		{"TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT, 0, 28, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0}
-	};
-
 	D3D12_GRAPHICS_PIPELINE_STATE_DESC psoDesc = {};
-	psoDesc.InputLayout = { inputElementDescs, _countof(inputElementDescs) };
+	psoDesc.InputLayout = {m_inputElementDescs, m_inputElemDescSize };
 	psoDesc.pRootSignature = m_rootSignature.Get();
 	psoDesc.VS = CD3DX12_SHADER_BYTECODE(m_vertexShader.Get());
 	psoDesc.PS = CD3DX12_SHADER_BYTECODE(m_pixelShader.Get());

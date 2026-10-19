@@ -2,6 +2,7 @@
 #include "ToolsController.h"
 #include "Renderer.h"
 #include "Unit.h"
+#include "ShaderPhong.h"
 
 GameController::GameController()
 {
@@ -30,8 +31,8 @@ void GameController::Run()
 {
 	m_toolsC->ShowForm();
 
-	Shader shader = Shader();
-	shader.Initialize(L"shader.hlsl");
+	ShaderPhong shader = ShaderPhong();
+	shader.Initialize();
 	Unit unit = Unit();
 	unit.Initialize(&shader);
 
