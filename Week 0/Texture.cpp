@@ -17,11 +17,11 @@ Texture::~Texture()
 	}
 }
 
-void Texture::Initialize(wstring _filename, ID3D12DescriptorHeap* _descrHeap)
+void Texture::Initialize(wstring _filename, Shader* _shader)
 {
 	LoadTextureFromFile(_filename);
 	CreateTexture();
-	CreateShaderResourceView(_descrHeap);
+	CreateShaderResourceView(_shader);
 	UploadTexture();
 }
 
@@ -51,12 +51,13 @@ void Texture::CreateTexture()
 		"Failed to create committed teexture resource");
 }
 
-void Texture::CreateShaderResourceView(ID3D12DescriptorHeap* _descrHeap)
+void Texture::CreateShaderResourceView(Shader* _shader)
 {
 	auto r = &Renderer::GetInstance();
 	auto device = r->GetDevice().Get();
 	UINT descriptorSize = device->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
-	CD3DX12_CPU_DESCRIPTOR_HANDLE srvHandle(_descrHeap->GetCPUDescriptorHandleForHeapStart(), 1, descriptorSize);
+	CD3DX12_CPU_DESCRIPTOR_HANDLE srvHandle(_shader->GetDescrHeap()->GetCPUDescriptorHandleForHeapStart(), 
+		_shader->NextSRVIndex(), descriptorSize);
 
 	D3D12_SHADER_RESOURCE_VIEW_DESC srvDesc = {};
 	srvDesc.Shader4ComponentMapping = D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING;
@@ -130,11 +131,3 @@ void Texture::UploadTexture()
 //	}
 //	return data;
 //}
-
-void Texture::SetPipelineState(ID3D12DescriptorHeap* _descrHeap)
-{
-	auto r = &Renderer::GetInstance();
-	UINT descriptorSize = r->GetDevice()->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
-	CD3DX12_GPU_DESCRIPTOR_HANDLE srvHandle(_descrHeap->GetGPUDescriptorHandleForHeapStart(), 1, descriptorSize);
-	r->GetCommands()->GetCommandList()->SetGraphicsRootDescriptorTable(1, srvHandle);
-}

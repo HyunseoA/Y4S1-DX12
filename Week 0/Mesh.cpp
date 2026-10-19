@@ -12,11 +12,17 @@ Mesh::Mesh()
 
 Mesh::~Mesh()
 {
-	Texture* t = GetTexture();
-	if (t != nullptr)
+	Texture* t0 = GetTexture0();
+	if (t0 != nullptr)
 	{
-		delete t;
-		SetTexture(nullptr);
+		delete t0;
+		SetTexture0(nullptr);
+	}
+	Texture* t1 = GetTexture1();
+	if (t1 != nullptr)
+	{
+		delete t1;
+		SetTexture1(nullptr);
 	}
 }
 void Mesh::Initialize(Shader* _shader)
@@ -25,9 +31,13 @@ void Mesh::Initialize(Shader* _shader)
 	CreateVertexBuffer();
 	CreateIndexBuffer();
 	
-	Texture* t = new Texture();
-	t->Initialize(L"..\\Assets\\Textures\\Wood.dds", _shader->GetDescrHeap().Get());
-	SetTexture(t);
+	Texture* t0 = new Texture();
+	t0->Initialize(L"..\\Assets\\Textures\\Wood.dds", _shader);
+	SetTexture0(t0);
+
+	Texture* t1 = new Texture();
+	t1->Initialize(L"..\\Assets\\Textures\\Emoji.dds", _shader);
+	SetTexture1(t1);
 }
 
 void Mesh::CreateVertexBuffer()
@@ -89,7 +99,6 @@ void Mesh::CreateIndexBuffer()
 void Mesh::Render(XMMATRIX _viewProj)
 {
 	GetShader()->SetPipelineState();
-	GetTexture()->SetPipelineState(GetShader()->GetDescrHeap().Get());
 
 	auto r = &Renderer::GetInstance();
 	auto c = r->GetCommands()->GetCommandList().Get();
