@@ -25,11 +25,11 @@ public:
 private:
 	UINT EnableDebugLayer();
 	void CreateDevice(bool _useWarpDevice);
-	void GetHardwareAdapter(_In_ IDXGIFactory1* _factory, _Outptr_result_maybenull_ IDXGIAdapter1** _adapter, bool reqHighPerfAdapter = false);
+	void GetHardwareAdapter(_In_ IDXGIFactory1* _factory, _Outptr_result_maybenull_ IDXGIAdapter1** _adapter, 
+		bool reqHighPerfAdapter = false);
 	void CreateSwapChain(HWND _hwnd, int _wWidth, int _wHeight);
 	void CreateRenderTargetView();
 	void CreateFence();
-	void PopulateCommandList();
 	void CreateViewPort(int _wWidth, int _wHeight);
 	void PopulateCommandList(IRenderable* _renderable, XMMATRIX _viewProj);
 	
@@ -42,6 +42,7 @@ private:
 	ComPtr<ID3D12DescriptorHeap> m_rtvHeap;
 	ComPtr<ID3D12Resource> m_renderTargets[m_frameCount];
 	ComPtr<ID3D12Fence> m_fence;
+	CommandController* m_commands;
 	CD3DX12_VIEWPORT m_viewPort;
 	CD3DX12_RECT m_scissorRect;
 	UINT m_frameIndex;
@@ -49,7 +50,6 @@ private:
 	UINT64 m_fenceValue;
 	HANDLE m_fenceEvent;
 	bool m_initialized;
-
 	float m_bgColor[4];
 };
 

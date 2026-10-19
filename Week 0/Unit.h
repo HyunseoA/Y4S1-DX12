@@ -16,7 +16,7 @@ public:
 	void SetRotation(XMFLOAT3 _value) { m_rotation = _value; }
 	void SetScale(XMFLOAT3 _value) { m_scale = _value; }
 
-	void Render(ID3D12GraphicsCommandList* _commandList, XMMATRIX _viewProj) override;
+	void Render(XMMATRIX _viewProj) override;
 private:
 	XMFLOAT3 m_position;
 	XMFLOAT3 m_rotation;
