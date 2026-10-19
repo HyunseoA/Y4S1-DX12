@@ -14,16 +14,16 @@ Mesh::Mesh()
 
 Mesh::~Mesh()
 {
-	Texture* t0 = GetTexDiffuse();
-	if (t0 != nullptr)
+	Texture* t = GetTexDiffuse();
+	if (t != nullptr)
 	{
-		delete t0;
+		delete t;
 		SetTexDiffuse(nullptr);
 	}
-	Texture* t1 = GetTexture1();
-	if (t1 != nullptr)
+	t = GetTexture1();
+	if (t != nullptr)
 	{
-		delete t1;
+		delete t;
 		SetTexture1(nullptr);
 	}
 }
@@ -52,30 +52,35 @@ void Mesh::CreateVertexBuffer()
 	-0.5f, -0.5f, -0.5f, 0, 0,-1, 0, 1,
 	 0.5f,  0.5f, -0.5f, 0, 0,-1, 1, 0,
 	 0.5f, -0.5f, -0.5f, 0, 0,-1, 1, 1,
+
 	-0.5f, -0.5f,  0.5f, 0, 0, 1, 1, 1, // Back Face
 	 0.5f, -0.5f,  0.5f, 0, 0, 1, 0, 1,
 	 0.5f,  0.5f,  0.5f, 0, 0, 1, 0, 0,
 	-0.5f, -0.5f,  0.5f, 0, 0, 1, 1, 1,
 	 0.5f,  0.5f,  0.5f, 0, 0, 1, 0, 0,
 	-0.5f,  0.5f,  0.5f, 0, 0, 1, 1, 0,
+
 	-0.5f,  0.5f, -0.5f, 0, 1, 0, 0, 1, // Top Face
 	-0.5f,  0.5f,  0.5f, 0, 1, 0, 0, 0,
 	 0.5f,  0.5f,  0.5f, 0, 1, 0, 1, 0,
 	-0.5f,  0.5f, -0.5f, 0, 1, 0, 0, 1,
 	 0.5f,  0.5f,  0.5f, 0, 1, 0, 1, 0,
 	 0.5f,  0.5f, -0.5f, 0, 1, 0, 1, 1,
+
 	-0.5f, -0.5f, -0.5f, 0,-1, 0, 1, 1, // Bottom Face
 	 0.5f, -0.5f, -0.5f, 0,-1, 0, 0, 1,
 	 0.5f, -0.5f,  0.5f, 0,-1, 0, 0, 0,
 	-0.5f, -0.5f, -0.5f, 0,-1, 0, 1, 1,
 	 0.5f, -0.5f,  0.5f, 0,-1, 0, 0, 0,
 	-0.5f, -0.5f,  0.5f, 0,-1, 0, 1, 0,
+
 	 0.5f, -0.5f, -0.5f, 1, 0, 0, 0, 1, // Right Face
 	 0.5f,  0.5f, -0.5f, 1, 0, 0, 0, 0,
 	 0.5f,  0.5f,  0.5f, 1, 0, 0, 1, 0,
 	 0.5f, -0.5f, -0.5f, 1, 0, 0, 0, 1,
 	 0.5f,  0.5f,  0.5f, 1, 0, 0, 1, 0,
 	 0.5f, -0.5f,  0.5f, 1, 0, 0, 1, 1,
+
 	-0.5f, -0.5f, -0.5f,-1, 0, 0, 1, 1, // Left Face
 	-0.5f, -0.5f,  0.5f,-1, 0, 0, 0, 1,
 	-0.5f,  0.5f,  0.5f,-1, 0, 0, 0, 0,
@@ -89,8 +94,7 @@ void Mesh::CreateVertexBuffer()
 	auto resourceDescr = CD3DX12_RESOURCE_DESC::Buffer(vertexBufferSize);
 	auto device = Renderer::GetInstance().GetDevice().Get();
 	M_ASSERT(SUCCEEDED(device->CreateCommittedResource(&heapPropertices, D3D12_HEAP_FLAG_NONE, &resourceDescr,
-		D3D12_RESOURCE_STATE_GENERIC_READ, nullptr,
-		IID_PPV_ARGS(&m_vertexBuffer))),
+		D3D12_RESOURCE_STATE_GENERIC_READ, nullptr, IID_PPV_ARGS(&m_vertexBuffer))),
 		"Failed to create commit resource");
 
 	UINT8* pVertexDataBegin;
@@ -137,11 +141,12 @@ void Mesh::Render(XMMATRIX _viewProj)
 
 	auto r = &Renderer::GetInstance();
 	auto c = r->GetCommands()->GetCommandList().Get();
-	ConstantBuffer* cbData = &GetShader()->GetConstantData()[r->GetFrameIndex()];
+	Shader::ConstantBuffer* cbData = &GetShader()->GetConstantData()[r->GetFrameIndex()];
 	XMStoreFloat4x4(&cbData->WVP, XMMatrixTranspose(_viewProj));
 
-	c->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLESTRIP);
+	c->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 	c->IASetVertexBuffers(0, 1, &m_vertexBufferView);
 	c->IASetIndexBuffer(&m_indexBufferView);
-	c->DrawIndexedInstanced(36, 1, 0, 0, 0);
+	//c->DrawIndexedInstanced(m_indexBufferSize / sizeof(unsigned short), 1, 0, 0, 0);
+	c->DrawInstanced(36, 1, 0, 0);
 }

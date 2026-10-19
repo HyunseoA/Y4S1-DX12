@@ -5,16 +5,17 @@
 
 using Microsoft::WRL::ComPtr;
 
-struct alignas(256) ConstantBuffer
-{
-	XMFLOAT4X4 WVP;
-};
-
 class Shader
 {
 public:
 	Shader();
 	virtual ~Shader() {};
+
+	struct alignas(256) ConstantBuffer
+	{
+		XMFLOAT4X4 WVP;
+		XMFLOAT4 AmbientLight;
+	};
 
 	ComPtr<ID3D12RootSignature>& GetRootSignature() { return m_rootSignature; }
 	ComPtr<ID3D12PipelineState>& GetPipelineState() { return m_pipelineState; }
@@ -25,13 +26,16 @@ public:
 	void SetInputElemDescSize(unsigned int _size) { m_inputElemDescSize = _size; }
 	void SetShaderFile(LPCWSTR _shaderFile) { m_shaderFile = _shaderFile; }
 
+	void SetConstantBufferSize(UINT64 _size) { m_constantBufferSize = _size; }
+	UINT64 GetConstantBufferSize() const { return m_constantBufferSize; }
 
 	void Initialize();
-	void SetPipelineState();
+	virtual void SetPipelineState();
 	unsigned int NextSRVIndex();
 
 protected:
 	virtual void CreatePipelineState();
+	virtual void CreateConstantBuffer(UINT64 _bufferSize);
 
 private:
 	void CompileShader();
@@ -45,6 +49,7 @@ private:
 	ComPtr<ID3D12DescriptorHeap> m_descrHeap;
 	ComPtr<ID3D12Resource> m_constantBuffer;
 	ConstantBuffer* m_constantData;
+	UINT64 m_constantBufferSize;
 	unsigned int m_srvIndex;
 
 	D3D12_INPUT_ELEMENT_DESC* m_inputElementDescs;
