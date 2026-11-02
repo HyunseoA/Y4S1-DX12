@@ -91,7 +91,7 @@ void Mesh::CreateIndexBuffer(ID3D12Device* _device)
 	m_indexBufferView.Format = DXGI_FORMAT_R16_UINT;
 }
 
-void Mesh::refresh(ID3D12Device* _device)
+void Mesh::refresh(ID3D12Device* _device) // update triangle vertices each render so the yuv changes can be reflected.
 {
 	
 	Vertex triangleVertices[] =
@@ -105,7 +105,6 @@ void Mesh::refresh(ID3D12Device* _device)
 		{{-0.25f, -0.5f, 0.0f}, {0.502f,0.0f,0.502f,1.0f}, {y,u,v,(float)inv}}
 	};
 	
-	cout << y << ", " << u << ", " << v << endl;
 	UINT8* pVertexDataBegin;
 	CD3DX12_RANGE readRange(0, 0);
 	M_ASSERT(SUCCEEDED(m_vertexBuffer->Map(0, &readRange, reinterpret_cast<void**>(&pVertexDataBegin))),
