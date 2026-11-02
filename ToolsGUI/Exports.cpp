@@ -12,22 +12,50 @@ void __stdcall ShowToolsForm()
 }
 
 extern "C" __declspec(dllexport)
-bool __stdcall GetToolsRedData()
+int __stdcall GetToolsRedData()
 {
 	ToolsForm^ form = (ToolsForm^)Application::OpenForms[0];
-	return form->checkBoxRed->Checked;
+	return form->trackBarR->Value;
 }
 
 extern "C" __declspec(dllexport)
-bool __stdcall GetToolsGreenData()
+int __stdcall GetToolsGreenData()
 {
 	ToolsForm^ form = (ToolsForm^)Application::OpenForms[0];
-	return form->checkBoxGreen->Checked;
+	return form->trackBarG->Value;
 }
 
 extern "C" __declspec(dllexport)
-bool __stdcall GetToolsBlueData()
+int __stdcall GetToolsBlueData()
 {
 	ToolsForm^ form = (ToolsForm^)Application::OpenForms[0];
-	return form->checkBoxBlue->Checked;
+	return form->trackBarB->Value;
+}
+
+extern "C" __declspec(dllexport)
+int __stdcall GetSpecularStrength()
+{
+	ToolsForm^ form = (ToolsForm^)Application::OpenForms[0];
+	return form->trackBarSpecularStrength->Value;
+}
+
+extern "C" __declspec(dllexport)
+int __stdcall GetSelection()
+{
+	ToolsForm^ form = (ToolsForm^)Application::OpenForms[0];
+	return form->selection;
+}
+
+extern "C" __declspec(dllexport)
+int __stdcall GetLightReset()
+{
+	ToolsForm^ form = (ToolsForm^)Application::OpenForms[0];
+	return form->resetLight;
+}
+
+extern "C" __declspec(dllexport)
+int __stdcall GetCubeReset()
+{
+	ToolsForm^ form = (ToolsForm^)Application::OpenForms[0];
+	return form->resetCube;
 }

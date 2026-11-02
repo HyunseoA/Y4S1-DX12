@@ -12,6 +12,8 @@ public:
 	virtual ~Mesh();
 
 	void Initialize(Shader* _shader);
+	void Initialize1(Shader* _shader);
+
 	virtual void Render(XMMATRIX _viewProj);
 
 	

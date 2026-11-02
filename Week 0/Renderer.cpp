@@ -167,11 +167,24 @@ void Renderer::CreateFence()
 	M_ASSERT(m_fenceEvent != nullptr, "Failed to create fence event.");
 }
 
-void Renderer::Render(IRenderable* _renderable, XMMATRIX _viewProj)
+void Renderer::Render(vector<IRenderable*>& _renderables, XMMATRIX _viewProj)
 {
 	if (!m_initialized) return;
 
-	PopulateCommandList(_renderable, _viewProj);
+	m_commands->Reset();
+	m_commands->AddBarrier(m_renderTargets[m_frameIndex].Get(), D3D12_RESOURCE_STATE_PRESENT, D3D12_RESOURCE_STATE_RENDER_TARGET);
+	CD3DX12_CPU_DESCRIPTOR_HANDLE rtvHandle(m_rtvHeap->GetCPUDescriptorHandleForHeapStart(), m_frameIndex, m_rtvDescriptorSize);
+	auto c = m_commands->GetCommandList().Get();
+	c->OMSetRenderTargets(1, &rtvHandle, FALSE, nullptr);
+	c->RSSetViewports(1, &m_viewPort);
+	c->RSSetScissorRects(1, &m_scissorRect);
+	c->ClearRenderTargetView(rtvHandle, m_bgColor, 0, nullptr);
+	for (auto& renderable : _renderables)
+	{
+		renderable->Render(_viewProj);
+	}
+	m_commands->AddBarrier(m_renderTargets[m_frameIndex].Get(), D3D12_RESOURCE_STATE_RENDER_TARGET, D3D12_RESOURCE_STATE_PRESENT);
+	m_commands->Close();
 	m_commands->Execute();
 	M_ASSERT(SUCCEEDED(m_swapChain->Present(1, 0)), "Failed to present swap chain.");
 
@@ -183,23 +196,6 @@ void Renderer::Destroy()
 	WaitForPreviousFrame();
 	CloseHandle(m_fenceEvent);
 	delete m_commands;
-}
-
-void Renderer::PopulateCommandList(IRenderable* _renderable, XMMATRIX _viewProj)
-{
-	m_commands->Reset(_renderable->GetShader()->GetPipelineState().Get());
-	m_commands->AddBarrier(m_renderTargets[m_frameIndex].Get(), D3D12_RESOURCE_STATE_PRESENT, D3D12_RESOURCE_STATE_RENDER_TARGET);
-
-	CD3DX12_CPU_DESCRIPTOR_HANDLE rtvHandle(m_rtvHeap->GetCPUDescriptorHandleForHeapStart(), m_frameIndex, m_rtvDescriptorSize);
-	auto c = m_commands->GetCommandList().Get();
-	c->OMSetRenderTargets(1, &rtvHandle, FALSE, nullptr);
-	c->RSSetViewports(1, &m_viewPort);
-	c->RSSetScissorRects(1, &m_scissorRect);
-	c->ClearRenderTargetView(rtvHandle, m_bgColor, 0, nullptr);
-
-	_renderable->Render(_viewProj);
-	m_commands->AddBarrier(m_renderTargets[m_frameIndex].Get(), D3D12_RESOURCE_STATE_RENDER_TARGET, D3D12_RESOURCE_STATE_PRESENT);
-	m_commands->Close();
 }
 
 void Renderer::WaitForPreviousFrame()

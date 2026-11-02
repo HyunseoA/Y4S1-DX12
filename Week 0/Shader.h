@@ -14,7 +14,8 @@ public:
 	struct alignas(256) ConstantBuffer
 	{
 		XMFLOAT4X4 WVP;
-		XMFLOAT4 AmbientLight;
+		XMFLOAT4X4 World;
+		XMFLOAT4X4 InvWorld;
 	};
 
 	ComPtr<ID3D12RootSignature>& GetRootSignature() { return m_rootSignature; }
@@ -28,6 +29,8 @@ public:
 
 	void SetConstantBufferSize(UINT64 _size) { m_constantBufferSize = _size; }
 	UINT64 GetConstantBufferSize() const { return m_constantBufferSize; }
+	void SetVertexType(VTX_Base* _vT) { m_vertexType = _vT; }
+	VTX_Base* GetVertexType() { return m_vertexType; }
 
 	void Initialize();
 	virtual void SetPipelineState();
@@ -55,4 +58,5 @@ private:
 	D3D12_INPUT_ELEMENT_DESC* m_inputElementDescs;
 	unsigned int m_inputElemDescSize;
 	LPCWSTR m_shaderFile;
+	VTX_Base* m_vertexType;
 };

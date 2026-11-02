@@ -18,7 +18,7 @@ public:
 	float* GetBGColor() { return m_bgColor; }
 
 	void ConfigurePipeline(bool _useWarpDevice, HWND _hwnd, int _wWidth, int _wHeight);
-	void Render(IRenderable* _renderable, XMMATRIX _viewProj);
+	void Render(vector<IRenderable*>& _renderables, XMMATRIX _viewProj);
 	void Destroy();
 	void WaitForPreviousFrame();
 
@@ -31,7 +31,6 @@ private:
 	void CreateRenderTargetView();
 	void CreateFence();
 	void CreateViewPort(int _wWidth, int _wHeight);
-	void PopulateCommandList(IRenderable* _renderable, XMMATRIX _viewProj);
 	
 
 
