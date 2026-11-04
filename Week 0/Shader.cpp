@@ -16,7 +16,9 @@ Shader::Shader()
 	m_inputElemDescSize = 0;
 	m_shaderFile = nullptr;
 
-	
+	m_cbSizeAligned = 0;
+	m_vertexType = nullptr;
+	m_currentObjectIndex = 0;
 }
 
 unsigned int Shader::NextSRVIndex()
@@ -100,10 +102,12 @@ void Shader::CreateConstantBuffer(UINT64 _bufferSize)
 	auto r = &Renderer::GetInstance();
 	auto device = r->GetDevice().Get();
 
-	const UINT64 cbvElementSize = (_bufferSize + 255) & ~255;
-	const UINT64 constantBufferSize = cbvElementSize * r->GetFrameCount();
+	const UINT64 cbSizeAligned = Align256((UINT)_bufferSize);
+	m_cbSizeAligned = cbSizeAligned;
+	const UINT64 totalSize = cbSizeAligned * r->GetFrameCount() * MAX_OBJECTS;
+
 	const CD3DX12_HEAP_PROPERTIES constantBufferHeapProps(D3D12_HEAP_TYPE_UPLOAD);
-	const CD3DX12_RESOURCE_DESC constantBufferDesc = CD3DX12_RESOURCE_DESC::Buffer(constantBufferSize);
+	const CD3DX12_RESOURCE_DESC constantBufferDesc = CD3DX12_RESOURCE_DESC::Buffer(totalSize);
 	M_ASSERT(SUCCEEDED(device->CreateCommittedResource(&constantBufferHeapProps, D3D12_HEAP_FLAG_NONE,
 		&constantBufferDesc, D3D12_RESOURCE_STATE_GENERIC_READ, nullptr, IID_PPV_ARGS(&m_constantBuffer))),
 		"Failed to commit constant buffer resource.");
@@ -113,11 +117,6 @@ void Shader::CreateConstantBuffer(UINT64 _bufferSize)
 	heapDesc.Type = D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV;
 	heapDesc.Flags = D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE;
 	auto res = device->CreateDescriptorHeap(&heapDesc, IID_PPV_ARGS(&m_descrHeap));
-
-	D3D12_CONSTANT_BUFFER_VIEW_DESC cbvDesc = {};
-	cbvDesc.BufferLocation = m_constantBuffer->GetGPUVirtualAddress();
-	cbvDesc.SizeInBytes = static_cast<UINT>(constantBufferSize);
-	device->CreateConstantBufferView(&cbvDesc, m_descrHeap->GetCPUDescriptorHandleForHeapStart());
 
 	CD3DX12_RANGE readRange(0, 0);
 	M_ASSERT(SUCCEEDED(m_constantBuffer->Map(0, &readRange, reinterpret_cast<void**>(&m_constantData))),
@@ -140,4 +139,24 @@ void Shader::SetPipelineState()
 	UINT descriptorSize = r->GetDevice()->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
 	CD3DX12_GPU_DESCRIPTOR_HANDLE srvHandle(m_descrHeap->GetGPUDescriptorHandleForHeapStart(), 1, descriptorSize);
 	r->GetCommands()->GetCommandList()->SetGraphicsRootDescriptorTable(1, srvHandle);
+}
+
+UINT64 Shader::ConstantBufferOffset()
+{
+	auto r = &Renderer::GetInstance();
+	return (r->GetFrameIndex() * MAX_OBJECTS * m_cbSizeAligned) + (m_currentObjectIndex * m_cbSizeAligned);
+}
+
+BYTE* Shader::ConstantBufferAddress()
+{
+	return reinterpret_cast<BYTE*>(m_constantData) + ConstantBufferOffset();
+}
+
+void Shader::BindObjectCB()
+{
+	auto r = &Renderer::GetInstance();
+
+	D3D12_GPU_VIRTUAL_ADDRESS address =
+		m_constantBuffer->GetGPUVirtualAddress() + ConstantBufferOffset();
+	r->GetCommands()->GetCommandList()->SetGraphicsRootConstantBufferView(0, address);
 }

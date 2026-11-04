@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <wrl.h>
 #include <iostream>
+#include <random>
 
 using namespace Microsoft::WRL;
 using namespace std;

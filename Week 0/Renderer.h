@@ -49,5 +49,6 @@ private:
 	HANDLE m_fenceEvent;
 	bool m_initialized;
 	float m_bgColor[4];
+	
 };
 

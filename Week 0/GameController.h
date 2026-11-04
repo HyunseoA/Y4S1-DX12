@@ -15,6 +15,9 @@ public:
 	void Run();
 
 private:
+
+	float RndF(float _min, float _max);
+
 	WindowController* m_windowC;
 	Renderer* m_renderer;
 	Camera* m_camera;
