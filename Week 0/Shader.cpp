@@ -128,6 +128,7 @@ void Shader::SetPipelineState()
 {
 	auto r = &Renderer::GetInstance();
 	auto c = r->GetCommands()->GetCommandList().Get();
+	c->SetPipelineState(m_pipelineState.Get());
 	c->SetGraphicsRootSignature(m_rootSignature.Get());
 	ID3D12DescriptorHeap* heaps[] = { m_descrHeap.Get() };
 	c->SetDescriptorHeaps(_countof(heaps), heaps);

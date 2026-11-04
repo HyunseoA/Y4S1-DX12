@@ -10,6 +10,10 @@ public:
 	struct CB_Phong : ConstantBuffer
 	{
 		XMFLOAT4 DiffuseColor;
+		XMFLOAT4 AmbientLight;
+		XMFLOAT3 LightPosition;
+		float pad0;
+		XMFLOAT4 LightColor;
 	};
 
 	virtual void SetPipelineState() override;

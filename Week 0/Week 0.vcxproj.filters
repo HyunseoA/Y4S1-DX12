@@ -63,6 +63,9 @@
     <ClInclude Include="ShaderPhong.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="ShaderColor.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="WindowController.cpp">
@@ -104,6 +107,9 @@
     <ClCompile Include="ShaderPhong.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="ShaderColor.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <None Include="packages.config" />
@@ -113,6 +119,9 @@
       <Filter>Resource Files</Filter>
     </FxCompile>
     <FxCompile Include="phong.hlsl">
+      <Filter>Resource Files</Filter>
+    </FxCompile>
+    <FxCompile Include="color.hlsl">
       <Filter>Resource Files</Filter>
     </FxCompile>
   </ItemGroup>
