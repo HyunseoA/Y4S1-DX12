@@ -2,6 +2,8 @@
 
 #include "Shader.h"
 
+constexpr auto MAX_LIGHTS = 8;
+
 class ShaderPhong : public Shader
 {
 public:
@@ -21,12 +23,20 @@ public:
 		XMFLOAT3 Position;
 		float pad0;
 		XMFLOAT4 Color;
+		XMFLOAT3 ConstLinQuad;
+		float pad1;
+		XMFLOAT3 SpotDirection;
+		float pad2;
+		XMFLOAT2 SpotConeFalloff;
+		XMFLOAT2 pad3;
 	};
 
 	struct CB_Phong : ConstantBuffer
 	{
 		Material material;
-		Light light;
+		Light lights[MAX_LIGHTS];
+		UINT LightCount;
+		XMFLOAT3 pad0;
 		XMFLOAT4 CameraPosition;
 	};
 

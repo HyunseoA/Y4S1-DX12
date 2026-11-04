@@ -15,7 +15,6 @@ Unit::~Unit()
 void Unit::Render(XMMATRIX _viewProj)
 {
 	auto cbData = reinterpret_cast<Shader::ConstantBuffer*>(GetShader()->ConstantBufferAddress());
-	cout << GetShader()->ConstantBufferAddress() << endl;
 	XMMATRIX world = XMMatrixScaling(m_scale.x, m_scale.y, m_scale.z);
 	world *= XMMatrixRotationY(m_rotation.y);
 	world *= XMMatrixTranslation(m_position.x, m_position.y, m_position.z);
