@@ -14,6 +14,10 @@ public:
 		XMFLOAT3 LightPosition;
 		float pad0;
 		XMFLOAT4 LightColor;
+		float SpecularStrength;
+		XMFLOAT3 pad1;
+		XMFLOAT4 SpecularColor;
+		XMFLOAT4 CameraPosition;
 	};
 
 	virtual void SetPipelineState() override;
