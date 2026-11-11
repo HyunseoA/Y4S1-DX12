@@ -11,12 +11,12 @@ public:
 	Mesh();
 	virtual ~Mesh();
 
-	void Initialize(Shader* _shader);
+	void Initialize(string _filename, Shader* _shader);
 	virtual void Render(XMMATRIX _viewProj);
 
 	
 private:
-	void CreateVertexBuffer();
+	void CreateVertexBuffer(string _filename);
 	void CreateIndexBuffer();
 
 	ComPtr<ID3D12Resource> m_vertexBuffer;

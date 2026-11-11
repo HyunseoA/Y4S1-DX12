@@ -2,6 +2,7 @@
 #include "Renderer.h"
 #include "ShaderPhong.h"
 #include "VertexStructs.h"
+#include "ObjLoader.h"
 
 Mesh::Mesh()
 {
@@ -14,16 +15,45 @@ Mesh::Mesh()
 
 Mesh::~Mesh()
 {
+	Texture* t = GetTexDiffuse();
+	if (t != nullptr)
+	{
+		delete t;
+		SetTexDiffuse(nullptr);
+	}
+	t = GetTexSpecular();
+	if (t != nullptr)
+	{
+		delete t;
+		SetTexSpecular(nullptr);
+	}
 }
-void Mesh::Initialize(Shader* _shader)
+
+void Mesh::Initialize(string _filename, Shader* _shader)
 {
 	SetShader(_shader);
-	CreateVertexBuffer();
+	CreateVertexBuffer(_filename);
 	//CreateIndexBuffer();
 }
 
-void Mesh::CreateVertexBuffer()
+void Mesh::CreateVertexBuffer(string _filename)
 {
+	OBJLoader objLoader;
+	objLoader.ReadFile("..\\Assets\\Models\\teapot.obj");
+	objLoader.ProcessOBJ();
+	if (objLoader.GetMapDiffuse() != "")
+	{
+		Texture* t0 = new Texture();
+		t0->Initialize("..\\Assets\\Textures\\" + objLoader.GetMapDiffuse(), GetShader());
+		SetTexDiffuse(t0);
+	}
+	if (objLoader.GetMapSpecular() != "")
+	{
+		Texture* t1 = new Texture();
+		t1->Initialize("..\\Assets\\Textures\\" + objLoader.GetMapSpecular(), GetShader());
+		SetTexSpecular(t1);
+	}
+
 	VTX_Base* vtxb = GetShader()->GetVertexType();
 	UINT vertexBufferSize = 0;
 	UINT vertexBufferStride = 0;
@@ -32,98 +62,27 @@ void Mesh::CreateVertexBuffer()
 	switch (vtxb->GetVertexType())
 	{
 	case EN_VT_POSNRMTEX:
-		meshData =
-		{/* POSITION */ /*NORMAL*/ /* TEXCOORDS */
-		-0.5f, -0.5f, -0.5f, 0, 0,-1, 0, 1, // Front Face
-		-0.5f,  0.5f, -0.5f, 0, 0,-1, 0, 0,
-		 0.5f,  0.5f, -0.5f, 0, 0,-1, 1, 0,
-		-0.5f, -0.5f, -0.5f, 0, 0,-1, 0, 1,
-		 0.5f,  0.5f, -0.5f, 0, 0,-1, 1, 0,
-		 0.5f, -0.5f, -0.5f, 0, 0,-1, 1, 1,
-
-		-0.5f, -0.5f,  0.5f, 0, 0, 1, 1, 1, // Back Face
-		 0.5f, -0.5f,  0.5f, 0, 0, 1, 0, 1,
-		 0.5f,  0.5f,  0.5f, 0, 0, 1, 0, 0,
-		-0.5f, -0.5f,  0.5f, 0, 0, 1, 1, 1,
-		 0.5f,  0.5f,  0.5f, 0, 0, 1, 0, 0,
-		-0.5f,  0.5f,  0.5f, 0, 0, 1, 1, 0,
-
-		-0.5f,  0.5f, -0.5f, 0, 1, 0, 0, 1, // Top Face
-		-0.5f,  0.5f,  0.5f, 0, 1, 0, 0, 0,
-		 0.5f,  0.5f,  0.5f, 0, 1, 0, 1, 0,
-		-0.5f,  0.5f, -0.5f, 0, 1, 0, 0, 1,
-		 0.5f,  0.5f,  0.5f, 0, 1, 0, 1, 0,
-		 0.5f,  0.5f, -0.5f, 0, 1, 0, 1, 1,
-
-		-0.5f, -0.5f, -0.5f, 0,-1, 0, 1, 1, // Bottom Face
-		 0.5f, -0.5f, -0.5f, 0,-1, 0, 0, 1,
-		 0.5f, -0.5f,  0.5f, 0,-1, 0, 0, 0,
-		-0.5f, -0.5f, -0.5f, 0,-1, 0, 1, 1,
-		 0.5f, -0.5f,  0.5f, 0,-1, 0, 0, 0,
-		-0.5f, -0.5f,  0.5f, 0,-1, 0, 1, 0,
-
-		 0.5f, -0.5f, -0.5f, 1, 0, 0, 0, 1, // Right Face
-		 0.5f,  0.5f, -0.5f, 1, 0, 0, 0, 0,
-		 0.5f,  0.5f,  0.5f, 1, 0, 0, 1, 0,
-		 0.5f, -0.5f, -0.5f, 1, 0, 0, 0, 1,
-		 0.5f,  0.5f,  0.5f, 1, 0, 0, 1, 0,
-		 0.5f, -0.5f,  0.5f, 1, 0, 0, 1, 1,
-
-		-0.5f, -0.5f, -0.5f,-1, 0, 0, 1, 1, // Left Face
-		-0.5f, -0.5f,  0.5f,-1, 0, 0, 0, 1,
-		-0.5f,  0.5f,  0.5f,-1, 0, 0, 0, 0,
-		-0.5f, -0.5f, -0.5f,-1, 0, 0, 1, 1,
-		-0.5f,  0.5f,  0.5f,-1, 0, 0, 0, 0,
-		-0.5f,  0.5f, -0.5f,-1, 0, 0, 1, 0
-		};
+		for (auto& v : objLoader.GetVertices())
+		{
+			meshData.push_back(v.pos.x);
+			meshData.push_back(v.pos.y);
+			meshData.push_back(v.pos.z);
+			meshData.push_back(v.nrm.nx);
+			meshData.push_back(v.nrm.ny);
+			meshData.push_back(v.nrm.nz);
+			meshData.push_back(v.tex.u);
+			meshData.push_back(v.tex.v);
+		}
 		vertexBufferStride = 8 * sizeof(float);
 		break;
 
 	case EN_VT_POS:
-		meshData =
+		for (auto& v : objLoader.GetVertices())
 		{
-		-0.5f, -0.5f, -0.5f,  // Front Face
-		-0.5f,  0.5f, -0.5f,
-		 0.5f,  0.5f, -0.5f,
-		-0.5f, -0.5f, -0.5f,
-		 0.5f,  0.5f, -0.5f,
-		 0.5f, -0.5f, -0.5f,
-
-		-0.5f, -0.5f,  0.5f,  // Back Face
-		 0.5f, -0.5f,  0.5f,
-		 0.5f,  0.5f,  0.5f,
-		-0.5f, -0.5f,  0.5f,
-		 0.5f,  0.5f,  0.5f,
-		-0.5f,  0.5f,  0.5f,
-
-		-0.5f,  0.5f, -0.5f, // Top Face
-		-0.5f,  0.5f,  0.5f,
-		 0.5f,  0.5f,  0.5f,
-		-0.5f,  0.5f, -0.5f,
-		 0.5f,  0.5f,  0.5f,
-		 0.5f,  0.5f, -0.5f,
-
-		-0.5f, -0.5f, -0.5f, // Bottom Face
-		 0.5f, -0.5f, -0.5f,
-		 0.5f, -0.5f,  0.5f,
-		-0.5f, -0.5f, -0.5f,
-		 0.5f, -0.5f,  0.5f,
-		-0.5f, -0.5f,  0.5f,
-
-		 0.5f, -0.5f, -0.5f, // Right Face
-		 0.5f,  0.5f, -0.5f,
-		 0.5f,  0.5f,  0.5f,
-		 0.5f, -0.5f, -0.5f,
-		 0.5f,  0.5f,  0.5f,
-		 0.5f, -0.5f,  0.5f,
-
-		-0.5f, -0.5f, -0.5f, // Left Face
-		-0.5f, -0.5f,  0.5f,
-		-0.5f,  0.5f,  0.5f,
-		-0.5f, -0.5f, -0.5f,
-		-0.5f,  0.5f,  0.5f,
-		-0.5f,  0.5f, -0.5f
-		};
+			meshData.push_back(v.pos.x);
+			meshData.push_back(v.pos.y);
+			meshData.push_back(v.pos.z);
+		}
 		vertexBufferStride = 3 * sizeof(float);
 		break;
 	}
@@ -183,5 +142,5 @@ void Mesh::Render(XMMATRIX _viewProj)
 	c->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 	c->IASetVertexBuffers(0, 1, &m_vertexBufferView);
 	c->IASetIndexBuffer(&m_indexBufferView);
-	c->DrawInstanced(36, 1, 0, 0);
+	c->DrawInstanced(m_vertexBufferView.SizeInBytes / m_vertexBufferView.StrideInBytes, 1, 0, 0);
 }

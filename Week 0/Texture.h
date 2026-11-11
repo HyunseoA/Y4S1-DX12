@@ -11,7 +11,7 @@ public:
 	Texture();
 	virtual ~Texture();
 
-	void Initialize(wstring _filename, Shader* _shader);
+	void Initialize(string _filename, Shader* _shader);
 
 private:
 

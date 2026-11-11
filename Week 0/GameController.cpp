@@ -23,6 +23,8 @@ void GameController::Initialize(HINSTANCE _hInstance, int _showWnd)
 	m_windowC->Create(_hInstance, _showWnd, WindowMode::WINDOWED);
 	m_renderer = &Renderer::GetInstance();
 	m_renderer->ConfigurePipeline(true, m_windowC->GetHWND(), m_windowC->GetWindowWidth(), m_windowC->GetWindowHeight());
+	FontController::GetInstance().Initialize(m_renderer->GetDevice().Get(), m_renderer->GetCommands(),
+											 m_renderer->GetRenderTargets(), Renderer::GetFrameCount());
 	m_camera = new Camera(m_windowC->GetWindowWidth(), m_windowC->GetWindowHeight());
 	m_toolsC = &ToolsController::GetInstance();
 	m_toolsC->LoadToolsLibrary();
@@ -47,30 +49,18 @@ void GameController::Run()
 	shaderColor.Initialize();
 
 	Unit* light = new Unit();
-	light->Initialize(&shaderColor);
+	light->Initialize("..\\Assets\\Models\\Teapot.obj", &shaderColor);
 	light->SetPosition(XMFLOAT3(0.5f, 0.5f, -2.0f));
-	light->SetScale(XMFLOAT3(0.1f, 0.1f, 0.1f));
+	light->SetScale(XMFLOAT3(0.01f, 0.01f, 0.01f));
 	units.push_back(light);
 
 	ShaderPhong shaderPhong = ShaderPhong();
 	shaderPhong.Initialize();
-	Texture* t0 = new Texture();
-	t0->Initialize(L"..\\Assets\\Textures\\MetalFrameWood.dds", &shaderPhong);
-	Texture* t1 = new Texture();
-	t1->Initialize(L"..\\Assets\\Textures\\MetalFrame.dds", &shaderPhong);
-	for (int countX = 0; countX < 10; countX++)
-	{
-		for (int countY = 0; countY < 10; countY++)
-		{
-			Unit* unit = new Unit();
-			unit->Initialize(&shaderPhong);
-			unit->SetPosition({ -1.0f + (countX * 0.2f), -1.0f + (countY * 0.2f), 0.0f });
-			unit->SetScale({ 0.2f,0.2f,0.2f });
-			unit->SetTexDiffuse(t0);
-			unit->SetTexSpecular(t1);
-			units.push_back(unit);
-		}
-	}
+	Unit* unit = new Unit();
+	unit->Initialize("..\\Assets\\Models\\Teapot.obj", &shaderPhong);
+	unit->SetPosition({ 0.0f , 0.0f, 0.0f });
+	unit->SetScale({ 0.04f, 0.04f, 0.04f });
+	units.push_back(unit);
 
 	MSG msg = {};
 	bool running = true;
@@ -112,8 +102,6 @@ void GameController::Run()
 		m_renderer->Render(units, m_camera->GetViewProjection());
 	}
 
-	delete t0;
-	delete t1;
 	for (auto u : units)
 	{
 		delete u;

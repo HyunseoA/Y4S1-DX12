@@ -76,6 +76,16 @@ void Renderer::CreateDevice(bool _useWarpDevice)
 			"Failed to Create hardware device.");
 
 	}
+
+	ComPtr<ID3D12InfoQueue> infoQueue;
+	if (SUCCEEDED(m_device->QueryInterface(IID_PPV_ARGS(&infoQueue))))
+	{
+		D3D12_MESSAGE_ID hide[] = { D3D12_MESSAGE_ID_CREATERESOURCE_STATE_IGNORED };
+		D3D12_INFO_QUEUE_FILTER filter = {};
+		filter.DenyList.NumIDs = _countof(hide);
+		filter.DenyList.pIDList = hide;
+		infoQueue->AddStorageFilterEntries(&filter);
+	}
 }
 
 void Renderer::GetHardwareAdapter(_In_ IDXGIFactory1* _factory,
@@ -186,7 +196,14 @@ void Renderer::Render(vector<IRenderable*>& _renderables, XMMATRIX _viewProj)
 		renderable->Render(_viewProj);
 		renderable->GetShader()->IncrementCurrentObjectIndex();
 	}
-	m_commands->AddBarrier(m_renderTargets[m_frameIndex].Get(), D3D12_RESOURCE_STATE_RENDER_TARGET, D3D12_RESOURCE_STATE_PRESENT);
+
+	m_commands->Close();
+	m_commands->Execute();
+	m_commands->GetCommandList()->Reset(m_commands->GetCommmandAllocator().Get(), nullptr);
+	FontController::GetInstance().Write(L"Segoe UI 32", D2D1_RECT_F(20, 20, 800, 60), D2D1::ColorF::Yellow, m_frameIndex);
+	FontController::GetInstance().Write(L"Arial 20", D2D1_RECT_F(20, 80, 800, 120), D2D1::ColorF::White, m_frameIndex);
+
+	m_commands->AddBarrier(m_renderTargets[m_frameIndex].Get(), D3D12_RESOURCE_STATE_PRESENT, D3D12_RESOURCE_STATE_RENDER_TARGET);
 	m_commands->Close();
 	m_commands->Execute();
 	M_ASSERT(SUCCEEDED(m_swapChain->Present(1, 0)), "Failed to present swap chain.");

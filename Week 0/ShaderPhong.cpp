@@ -32,20 +32,20 @@ void ShaderPhong::SetPipelineState()
 
 	DirectX::XMStoreFloat4(&cbData->material.DiffuseColor, FXMVECTOR{ 1.0f, 1.0f, 1.0f, 1.0f });
 	DirectX::XMStoreFloat(&cbData->material.SpecularStrength, FXMVECTOR{ 4.0f });
-	DirectX::XMStoreFloat4(&cbData->material.SpecularColor, FXMVECTOR{ 2.0f, 0.0f, 0.0f, 1.0f });
+	DirectX::XMStoreFloat4(&cbData->material.SpecularColor, FXMVECTOR{ 1.0f, 0.0f, 0.0f, 1.0f });
 	
-	for (UINT count = 0; count < 4; count++)
+	for (UINT count = 0; count < 1; count++)
 	{
 		FXMVECTOR origin = { -0.8f + (0.5f * count), 0, 0 };
 
-		DirectX::XMStoreFloat4(&cbData->lights[count].AmbientColor, FXMVECTOR{0.05f, 0.05f, 0.05f, 1.0f});
+		DirectX::XMStoreFloat4(&cbData->lights[count].AmbientColor, FXMVECTOR{0.1f, 0.1f, 0.1f, 1.0f});
 		DirectX::XMStoreFloat3(&cbData->lights[count].Position, lightPos);
-		DirectX::XMStoreFloat4(&cbData->lights[count].Color, FXMVECTOR{ 0.0f + (count*0.25f), 1.0f, 0.0f, 1.0f});
+		DirectX::XMStoreFloat4(&cbData->lights[count].Color, FXMVECTOR{ 1.0f , 1.0f, 1.0f, 1.0f});
 		DirectX::XMStoreFloat3(&cbData->lights[count].ConstLinQuad, FXMVECTOR{ 1.0f, 0.09f, 0.32f });
 		DirectX::XMStoreFloat3(&cbData->lights[count].SpotDirection, origin - lightPos);
 		DirectX::XMStoreFloat2(&cbData->lights[count].SpotConeFalloff, FXMVECTOR{ XMConvertToRadians(10), 100.0f });
 	}
-	cbData->LightCount = 4;
+	cbData->LightCount = 1;
 	DirectX::XMStoreFloat4(&cbData->CameraPosition, FXMVECTOR{ 0.0f, 1.0f, -3.0f });
 
 }
