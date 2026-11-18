@@ -4,12 +4,12 @@
 #include "Unit.h"
 #include "ShaderPhong.h"
 #include "ShaderColor.h"
+#include "ShaderSkybox.h"
 
 GameController::GameController()
 {
 	m_windowC = nullptr;
 	m_renderer = nullptr;
-	m_camera = nullptr;
 	m_toolsC = nullptr;
 }
 
@@ -25,7 +25,7 @@ void GameController::Initialize(HINSTANCE _hInstance, int _showWnd)
 	m_renderer->ConfigurePipeline(true, m_windowC->GetHWND(), m_windowC->GetWindowWidth(), m_windowC->GetWindowHeight());
 	FontController::GetInstance().Initialize(m_renderer->GetDevice().Get(), m_renderer->GetCommands(),
 											 m_renderer->GetRenderTargets(), Renderer::GetFrameCount());
-	m_camera = new Camera(m_windowC->GetWindowWidth(), m_windowC->GetWindowHeight());
+	Camera::SeteCurrent(new Camera(m_windowC->GetWindowWidth(), m_windowC->GetWindowHeight()));
 	m_toolsC = &ToolsController::GetInstance();
 	m_toolsC->LoadToolsLibrary();
 	srand(0);
@@ -47,20 +47,29 @@ void GameController::Run()
 
 	ShaderColor shaderColor = ShaderColor();
 	shaderColor.Initialize();
-
-	Unit* light = new Unit();
-	light->Initialize("..\\Assets\\Models\\Teapot.obj", &shaderColor);
-	light->SetPosition(XMFLOAT3(0.5f, 0.5f, -2.0f));
-	light->SetScale(XMFLOAT3(0.01f, 0.01f, 0.01f));
-	units.push_back(light);
-
 	ShaderPhong shaderPhong = ShaderPhong();
 	shaderPhong.Initialize();
+	ShaderSkybox shaderSkybox = ShaderSkybox();
+	shaderSkybox.Initialize();
+
+	Unit* skybox = new Unit();
+	skybox = new Unit();
+	skybox->Initialize("..\\Assets\\Models\\Skybox.obj", &shaderSkybox);
+	skybox->SetPosition({ 0.0f,0.0f,0.0f });
+	units.push_back(skybox);
+
+	//Unit* light = new Unit();
+	//light->Initialize("..\\Assets\\Models\\Teapot.obj", &shaderColor);
+	//light->SetPosition(XMFLOAT3(0.5f, 0.5f, -2.0f));
+	//light->SetScale(XMFLOAT3(0.01f, 0.01f, 0.01f));
+	//units.push_back(light);
+
+
 	Unit* unit = new Unit();
-	unit->Initialize("..\\Assets\\Models\\Teapot.obj", &shaderPhong);
-	unit->SetPosition({ 0.0f, 0.0f, 0.35f });
-	unit->SetScale({ 0.04f, 0.04f, 0.04f });
-	units.push_back(unit);
+	//unit->Initialize("..\\Assets\\Models\\Teapot.obj", &shaderPhong);
+	//unit->SetPosition({ 0.0f, 0.0f, 0.35f });
+	//unit->SetScale({ 0.04f, 0.04f, 0.04f });
+	//units.push_back(unit);
 
 	unit = new Unit();
 	unit->Initialize("..\\Assets\\Models\\Plane.obj", &shaderPhong);
@@ -74,7 +83,7 @@ void GameController::Run()
 	unit->SetPosition({ 0.0f, 0.5f, -0.1f });
 	unit->SetRotation({ 0.0f, 135.0f, 0.0f });
 	unit->SetScale({ 0.125f, 0.125f, 0.125f });
-	units.push_back(unit);
+	//units.push_back(unit);
 
 	MSG msg = {};
 	bool running = true;
@@ -92,28 +101,12 @@ void GameController::Run()
 		m_renderer->GetBGColor()[1] = (float)m_toolsC->GetGreenData();
 		m_renderer->GetBGColor()[2] = (float)m_toolsC->GetBlueData();
 		
-		Unit* unit = static_cast<Unit*>(units[1]);
-		auto pos = unit->GetPosition();
-		auto rot = unit->GetRotation();
-		auto scl = unit->GetScale();
-		// Detect keys and move around accordingly
-		if (m_windowC->GetKeyStates()[VK_RIGHT]) pos.x += 0.01f;
-		if (m_windowC->GetKeyStates()[VK_LEFT])  pos.x -= 0.01f;
-		if (m_windowC->GetKeyStates()[VK_UP])    pos.y += 0.01f;
-		if (m_windowC->GetKeyStates()[VK_DOWN])  pos.y -= 0.01f;
-		if (m_windowC->GetKeyStates()['Q'])   rot.y += 0.01f;
-		if (m_windowC->GetKeyStates()['W'])   rot.y -= 0.01f;
-		if (m_windowC->GetKeyStates()['A'])   scl.x -= 0.01f;
-		if (m_windowC->GetKeyStates()['S'])   scl.x += 0.01f;
-
-		unit->SetPosition(XMFLOAT3(pos.x, pos.y, pos.z));
-		unit->SetRotation(XMFLOAT3(rot.x, rot.y, rot.z));
-		unit->SetScale(XMFLOAT3(scl.x, scl.y, scl.z));
-		
 		
 		shaderColor.ResetCurrentObjectIndex();
 		shaderPhong.ResetCurrentObjectIndex();
-		m_renderer->Render(units, m_camera->GetViewProjection());
+		shaderSkybox.ResetCurrentObjectIndex();
+		Camera::Current()->Rotate();
+		m_renderer->Render(units, Camera::Current()->GetViewProjection());
 	}
 
 	for (auto u : units)
@@ -121,4 +114,6 @@ void GameController::Run()
 		delete u;
 	}
 	units.clear();
+	delete Camera::Current();
+	Camera::SeteCurrent(nullptr);
 }

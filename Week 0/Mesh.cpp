@@ -1,6 +1,8 @@
 #include "Mesh.h"
 #include "Renderer.h"
+#include "Skybox.h"
 #include "ShaderPhong.h"
+#include "ShaderSkybox.h"
 #include "VertexStructs.h"
 #include "ObjLoader.h"
 
@@ -44,7 +46,15 @@ void Mesh::CreateVertexBuffer(string _filename)
 	auto a = objLoader.GetMapDiffuse();
 	if (objLoader.GetMapDiffuse() != "")
 	{
-		Texture* t0 = new Texture();
+		Texture* t0;
+		if (dynamic_cast<ShaderSkybox*>(GetShader()) != nullptr)
+		{
+			t0 = new Skybox();
+		}
+		else
+		{
+			t0 = new Texture();
+		}
 		t0->Initialize("..\\Assets\\Textures\\" + objLoader.GetMapDiffuse(), GetShader());
 		SetTexDiffuse(t0);
 	}
