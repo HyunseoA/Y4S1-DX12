@@ -39,8 +39,9 @@ void Mesh::Initialize(string _filename, Shader* _shader)
 void Mesh::CreateVertexBuffer(string _filename)
 {
 	OBJLoader objLoader;
-	objLoader.ReadFile("..\\Assets\\Models\\teapot.obj");
+	objLoader.ReadFile(_filename);
 	objLoader.ProcessOBJ();
+	auto a = objLoader.GetMapDiffuse();
 	if (objLoader.GetMapDiffuse() != "")
 	{
 		Texture* t0 = new Texture();

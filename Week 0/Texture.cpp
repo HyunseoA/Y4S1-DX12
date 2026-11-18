@@ -6,6 +6,7 @@ Texture::Texture()
 {
 	m_texture = nullptr;
 	m_ddsLoader = nullptr;
+	m_index = -1;
 }
 
 Texture::~Texture()
@@ -49,7 +50,7 @@ void Texture::CreateTexture()
 	auto device = Renderer::GetInstance().GetDevice().Get();
 	M_ASSERT(SUCCEEDED(device->CreateCommittedResource(&heapProps, D3D12_HEAP_FLAG_NONE, &textureDesc,
 		D3D12_RESOURCE_STATE_COPY_DEST, nullptr, IID_PPV_ARGS(&m_texture))),
-		"Failed to create committed teexture resource");
+		"Failed to create committed texture resource");
 }
 
 void Texture::CreateShaderResourceView(Shader* _shader)
@@ -57,14 +58,17 @@ void Texture::CreateShaderResourceView(Shader* _shader)
 	auto r = &Renderer::GetInstance();
 	auto device = r->GetDevice().Get();
 	UINT descriptorSize = device->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
+	UINT srvIndex = _shader->NextSRVIndex();
 	CD3DX12_CPU_DESCRIPTOR_HANDLE srvHandle(_shader->GetDescrHeap()->GetCPUDescriptorHandleForHeapStart(), 
-		_shader->NextSRVIndex(), descriptorSize);
+		srvIndex, descriptorSize);
+	m_index = srvIndex - 1;
 
 	D3D12_SHADER_RESOURCE_VIEW_DESC srvDesc = {};
 	srvDesc.Shader4ComponentMapping = D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING;
 	srvDesc.Format = m_ddsLoader->GetFomat();
 	srvDesc.ViewDimension = D3D12_SRV_DIMENSION_TEXTURE2D;
 	srvDesc.Texture2D.MipLevels = 1;
+
 	device->CreateShaderResourceView(m_texture.Get(), &srvDesc, srvHandle);
 }
 

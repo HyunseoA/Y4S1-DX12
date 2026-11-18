@@ -12,7 +12,7 @@ public:
 		XMFLOAT4 Color;
 	};
 
-	virtual void SetPipelineState() override;
+	virtual void SetPipelineState(IRenderable* _renderable) override;
 
 protected:
 	virtual void CreatePipelineState() override;

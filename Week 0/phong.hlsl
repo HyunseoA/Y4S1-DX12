@@ -2,7 +2,9 @@ struct Material
 {
     float4 DiffuseColor;
     float SpeuclarStrength;
-    float3 pad1;
+    int texIndDiffuse;
+    int texIndSpecular;
+    float pad0;
     float4 SpecularColor;
 };
 
@@ -51,8 +53,8 @@ struct VSInput
     float3 normal : NORMAL0;
     float2 uv : TEXCOORD0;
 };
-Texture2D g_diffuse : register(t0);
-Texture2D g_specular : register(t1);
+#define MAX_TEXTURES 8
+Texture2D g_textures[MAX_TEXTURES] : register(t0);
 SamplerState g_sampler : register(s0);
 
 PSInput VSMain(VSInput _input)
@@ -68,6 +70,29 @@ PSInput VSMain(VSInput _input)
     return result;
 }
 
+float4 SamplerTexture(int index, float2 uv)
+{
+    if (index == -1)
+        return float4(0, 0, 0, 1);
+    if (index == 0)
+        return g_textures[0].Sample(g_sampler, uv);
+    if (index == 1)
+        return g_textures[1].Sample(g_sampler, uv);
+    if (index == 2)
+        return g_textures[2].Sample(g_sampler, uv);
+    if (index == 3)
+        return g_textures[3].Sample(g_sampler, uv);
+    if (index == 4)
+        return g_textures[4].Sample(g_sampler, uv);
+    if (index == 5)
+        return g_textures[5].Sample(g_sampler, uv);
+    if (index == 6)
+        return g_textures[6].Sample(g_sampler, uv);
+    if (index == 7)
+        return g_textures[7].Sample(g_sampler, uv);
+    return float4(1, 0, 1, 1);
+}
+
 float4 PSMain(PSInput input) : SV_TARGET
 {
     input.normal = normalize(input.normal);
@@ -81,9 +106,9 @@ float4 PSMain(PSInput input) : SV_TARGET
         float distance = length(lights[count].Position - input.pixelWorld);
         float att = 1.0f / (lights[count].ConstLinQuad[0] + lights[count].ConstLinQuad[1] * distance
         + lights[count].ConstLinQuad[2] * (distance * distance));
-        float4 ambientColor = g_diffuse.Sample(g_sampler, input.uv) * lights[count].AmbientColor;
-        float4 diffuseColor = lambertianStrength * g_diffuse.Sample(g_sampler, input.uv) * material.DiffuseColor * att;
-        float4 specularColor = specularStrength * g_specular.Sample(g_sampler, input.uv) * material.SpecularColor * att;
+        float4 ambientColor = SamplerTexture(material.texIndDiffuse, input.uv) * lights[count].AmbientColor;
+        float4 diffuseColor = lambertianStrength * SamplerTexture(material.texIndDiffuse, input.uv) * material.DiffuseColor * att;
+        float4 specularColor = specularStrength * SamplerTexture(material.texIndSpecular, input.uv) * material.SpecularColor * att;
         finalColor += ((ambientColor + diffuseColor + specularColor) * lights[count].Color).rgb;
 
     }

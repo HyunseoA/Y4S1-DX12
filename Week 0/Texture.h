@@ -11,6 +11,8 @@ public:
 	Texture();
 	virtual ~Texture();
 
+	int GetIndex() { return m_index; }
+
 	void Initialize(string _filename, Shader* _shader);
 
 private:
@@ -22,5 +24,6 @@ private:
 
 	DDSLoad* m_ddsLoader;
 	ComPtr<ID3D12Resource> m_texture;
+	int m_index;
 };
 

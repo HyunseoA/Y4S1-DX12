@@ -30,6 +30,7 @@ private:
 		bool reqHighPerfAdapter = false);
 	void CreateSwapChain(HWND _hwnd, int _wWidth, int _wHeight);
 	void CreateRenderTargetView();
+	void CreateDepthBufferView(int _wWidth, int _wHeight);
 	void CreateFence();
 	void CreateViewPort(int _wWidth, int _wHeight);
 
@@ -40,6 +41,8 @@ private:
 	ComPtr<IDXGISwapChain3> m_swapChain;
 	ComPtr<ID3D12DescriptorHeap> m_rtvHeap;
 	ComPtr<ID3D12Resource> m_renderTargets[m_frameCount];
+	ComPtr<ID3D12Resource> m_depthBuffer;
+	ComPtr<ID3D12DescriptorHeap> m_dsvHeap;
 	ComPtr<ID3D12Fence> m_fence;
 	CommandController* m_commands;
 	CD3DX12_VIEWPORT m_viewPort;

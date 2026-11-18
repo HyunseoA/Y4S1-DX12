@@ -56,7 +56,7 @@ void Shader::CreateRootSignature()
 	ComPtr<ID3DBlob> error;
 	CD3DX12_ROOT_PARAMETER rootParameters[2] = { {}, {} };
 	CD3DX12_DESCRIPTOR_RANGE srvRange = {};
-	srvRange.Init(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 2, 0);
+	srvRange.Init(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, MAX_TEXTURES, 0);
 	rootParameters[0].InitAsConstantBufferView(0); // b0 from shaders.hlsl
 	rootParameters[1].InitAsDescriptorTable(1, &srvRange, D3D12_SHADER_VISIBILITY_PIXEL);
 
@@ -77,6 +77,12 @@ void Shader::CreateRootSignature()
 
 void Shader::CreatePipelineState()
 {
+	D3D12_DEPTH_STENCIL_DESC dsDesc = {};
+	dsDesc.DepthEnable = TRUE;
+	dsDesc.DepthWriteMask = D3D12_DEPTH_WRITE_MASK_ALL;
+	dsDesc.DepthFunc = D3D12_COMPARISON_FUNC_LESS;
+	dsDesc.StencilEnable = FALSE;
+
 	D3D12_GRAPHICS_PIPELINE_STATE_DESC psoDesc = {};
 	psoDesc.InputLayout = {m_inputElementDescs, m_inputElemDescSize };
 	psoDesc.pRootSignature = m_rootSignature.Get();
@@ -84,8 +90,10 @@ void Shader::CreatePipelineState()
 	psoDesc.PS = CD3DX12_SHADER_BYTECODE(m_pixelShader.Get());
 	psoDesc.RasterizerState = CD3DX12_RASTERIZER_DESC(D3D12_DEFAULT);
 	psoDesc.BlendState = CD3DX12_BLEND_DESC(D3D12_DEFAULT);
-	psoDesc.DepthStencilState.DepthEnable = FALSE;
-	psoDesc.DepthStencilState.StencilEnable = FALSE;
+	//psoDesc.DepthStencilState.DepthEnable = FALSE;
+	//psoDesc.DepthStencilState.StencilEnable = FALSE;
+	psoDesc.DepthStencilState = dsDesc;
+	psoDesc.DSVFormat = DXGI_FORMAT_D32_FLOAT;
 	psoDesc.SampleMask = UINT_MAX;
 	psoDesc.PrimitiveTopologyType = D3D12_PRIMITIVE_TOPOLOGY_TYPE_LINE;
 	psoDesc.NumRenderTargets = 1;
@@ -113,7 +121,7 @@ void Shader::CreateConstantBuffer(UINT64 _bufferSize)
 		"Failed to commit constant buffer resource.");
 
 	D3D12_DESCRIPTOR_HEAP_DESC heapDesc = {};
-	heapDesc.NumDescriptors = 3; // cbv, srv0, srv1
+	heapDesc.NumDescriptors = MAX_TEXTURES; // cbv, srv0, srv1
 	heapDesc.Type = D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV;
 	heapDesc.Flags = D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE;
 	auto res = device->CreateDescriptorHeap(&heapDesc, IID_PPV_ARGS(&m_descrHeap));
@@ -123,7 +131,7 @@ void Shader::CreateConstantBuffer(UINT64 _bufferSize)
 		"Failed to map constant buffer");
 }
 
-void Shader::SetPipelineState()
+void Shader::SetPipelineState(IRenderable* _renderable)
 {
 	auto r = &Renderer::GetInstance();
 	auto c = r->GetCommands()->GetCommandList().Get();
