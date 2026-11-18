@@ -4,7 +4,6 @@
 Shader::Shader()
 {
 	m_rootSignature = nullptr;
-	m_pipelineState = nullptr;
 	m_vertexShader = nullptr;
 	m_pixelShader = nullptr;
 	m_constantBuffer = nullptr;
@@ -19,6 +18,7 @@ Shader::Shader()
 	m_cbSizeAligned = 0;
 	m_vertexType = nullptr;
 	m_currentObjectIndex = 0;
+	m_psoDescBase = {};
 }
 
 unsigned int Shader::NextSRVIndex()
@@ -77,45 +77,63 @@ void Shader::CreateRootSignature()
 
 void Shader::CreatePipelineState()
 {
-	D3D12_DEPTH_STENCIL_DESC dsDesc = {};
-	dsDesc.DepthEnable = TRUE;
-	dsDesc.DepthWriteMask = D3D12_DEPTH_WRITE_MASK_ALL;
-	dsDesc.DepthFunc = D3D12_COMPARISON_FUNC_LESS;
-	dsDesc.StencilEnable = FALSE;
+	CreatePipelineState(EN_PSD_DEFAULT);
 
-	CD3DX12_BLEND_DESC blendDesc(D3D12_DEFAULT);
-	blendDesc.RenderTarget[0].BlendEnable = TRUE;
+	//m_psoDescBase.RasterizerState.CullMode = D3D12_CULL_MODE_FRONT;
+	CreatePipelineState(EN_PSD_CULL_FRONT);
 
-	blendDesc.RenderTarget[0].SrcBlend = D3D12_BLEND_SRC_ALPHA;
-	blendDesc.RenderTarget[0].DestBlend = D3D12_BLEND_INV_SRC_ALPHA;
-	blendDesc.RenderTarget[0].BlendOp = D3D12_BLEND_OP_ADD;
+	//m_psoDescBase.RasterizerState.CullMode = D3D12_CULL_MODE_BACK;
+	//m_psoDescBase.RasterizerState.FillMode = D3D12_FILL_MODE_WIREFRAME;
+	CreatePipelineState(EN_PSD_WIREFRAME);
+}
 
-	blendDesc.RenderTarget[0].SrcBlendAlpha = D3D12_BLEND_ONE;
-	blendDesc.RenderTarget[0].DestBlendAlpha = D3D12_BLEND_ZERO;
-	blendDesc.RenderTarget[0].BlendOpAlpha = D3D12_BLEND_OP_ADD;
+void Shader::CreatePipelineState(PipelineStateDefs _def)
+{
+	if (_def == EN_PSD_DEFAULT)
+	{
+		D3D12_DEPTH_STENCIL_DESC dsDesc = {};
+		dsDesc.DepthEnable = TRUE;
+		dsDesc.DepthWriteMask = D3D12_DEPTH_WRITE_MASK_ALL;
+		dsDesc.DepthFunc = D3D12_COMPARISON_FUNC_LESS;
+		dsDesc.StencilEnable = FALSE;
 
-	D3D12_RASTERIZER_DESC rDesc = {};
-	rDesc.FillMode = D3D12_FILL_MODE_WIREFRAME;
-	rDesc.CullMode = D3D12_CULL_MODE_NONE;
-	rDesc.FrontCounterClockwise = FALSE;
-	rDesc.DepthClipEnable = TRUE;
+		CD3DX12_BLEND_DESC blendDesc(D3D12_DEFAULT);
+		blendDesc.RenderTarget[0].BlendEnable = TRUE;
 
-	D3D12_GRAPHICS_PIPELINE_STATE_DESC psoDesc = {};
-	psoDesc.InputLayout = {m_inputElementDescs, m_inputElemDescSize };
-	psoDesc.pRootSignature = m_rootSignature.Get();
-	psoDesc.VS = CD3DX12_SHADER_BYTECODE(m_vertexShader.Get());
-	psoDesc.PS = CD3DX12_SHADER_BYTECODE(m_pixelShader.Get());
-	psoDesc.RasterizerState = rDesc;
-	psoDesc.DepthStencilState = dsDesc;
-	psoDesc.BlendState = blendDesc;
-	psoDesc.DSVFormat = DXGI_FORMAT_D32_FLOAT;
-	psoDesc.SampleMask = UINT_MAX;
-	psoDesc.PrimitiveTopologyType = D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE;
-	psoDesc.NumRenderTargets = 1;
-	psoDesc.RTVFormats[0] = DXGI_FORMAT_R8G8B8A8_UNORM;
-	psoDesc.SampleDesc.Count = 1;
+		blendDesc.RenderTarget[0].SrcBlend = D3D12_BLEND_SRC_ALPHA;
+		blendDesc.RenderTarget[0].DestBlend = D3D12_BLEND_INV_SRC_ALPHA;
+		blendDesc.RenderTarget[0].BlendOp = D3D12_BLEND_OP_ADD;
+
+		blendDesc.RenderTarget[0].SrcBlendAlpha = D3D12_BLEND_ONE;
+		blendDesc.RenderTarget[0].DestBlendAlpha = D3D12_BLEND_ZERO;
+		blendDesc.RenderTarget[0].BlendOpAlpha = D3D12_BLEND_OP_ADD;
+
+		D3D12_RASTERIZER_DESC rDesc = {};
+		rDesc.FillMode = D3D12_FILL_MODE_SOLID;
+		rDesc.CullMode = D3D12_CULL_MODE_BACK;
+		rDesc.FrontCounterClockwise = FALSE;
+		rDesc.DepthClipEnable = TRUE;
+
+		m_psoDescBase = {};
+		m_psoDescBase.InputLayout = { m_inputElementDescs, m_inputElemDescSize };
+		m_psoDescBase.pRootSignature = m_rootSignature.Get();
+		m_psoDescBase.VS = CD3DX12_SHADER_BYTECODE(m_vertexShader.Get());
+		m_psoDescBase.PS = CD3DX12_SHADER_BYTECODE(m_pixelShader.Get());
+		m_psoDescBase.RasterizerState = rDesc;
+		m_psoDescBase.DepthStencilState = dsDesc;
+		m_psoDescBase.BlendState = blendDesc;
+		m_psoDescBase.DSVFormat = DXGI_FORMAT_D32_FLOAT;
+		m_psoDescBase.SampleMask = UINT_MAX;
+		m_psoDescBase.PrimitiveTopologyType = D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE;
+		m_psoDescBase.NumRenderTargets = 1;
+		m_psoDescBase.RTVFormats[0] = DXGI_FORMAT_R8G8B8A8_UNORM;
+		m_psoDescBase.SampleDesc.Count = 1;
+	}
+
 	auto device = Renderer::GetInstance().GetDevice().Get();
-	auto res = device->CreateGraphicsPipelineState(&psoDesc, IID_PPV_ARGS(&m_pipelineState));
+	ComPtr<ID3D12PipelineState> ps;
+	auto res = device->CreateGraphicsPipelineState(&m_psoDescBase, IID_PPV_ARGS(&ps));
+	m_pipelineStates[_def] = ps;
 
 	M_ASSERT(SUCCEEDED(res), "Failed to create graphics pipeline state");
 }
@@ -146,11 +164,11 @@ void Shader::CreateConstantBuffer(UINT64 _bufferSize)
 		"Failed to map constant buffer");
 }
 
-void Shader::SetPipelineState(IRenderable* _renderable)
+void Shader::SetPipelineState(IRenderable* _renderable, PipelineStateDefs _def)
 {
 	auto r = &Renderer::GetInstance();
 	auto c = r->GetCommands()->GetCommandList().Get();
-	c->SetPipelineState(m_pipelineState.Get());
+	c->SetPipelineState(m_pipelineStates[_def].Get());
 	c->SetGraphicsRootSignature(m_rootSignature.Get());
 	ID3D12DescriptorHeap* heaps[] = { m_descrHeap.Get() };
 	c->SetDescriptorHeaps(_countof(heaps), heaps);

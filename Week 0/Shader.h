@@ -3,6 +3,14 @@
 #include "StandardIncludes.h"
 #include "VertexStructs.h"
 
+enum PipelineStateDefs
+{
+	EN_PSD_DEFAULT = 0,
+	EN_PSD_CULL_FRONT,
+	EN_PSD_WIREFRAME,
+	EN_PSD_COUNT
+};
+
 using Microsoft::WRL::ComPtr;
 
 class Shader
@@ -20,7 +28,7 @@ public:
 	};
 
 	ComPtr<ID3D12RootSignature>& GetRootSignature() { return m_rootSignature; }
-	ComPtr<ID3D12PipelineState>& GetPipelineState() { return m_pipelineState; }
+	ComPtr<ID3D12PipelineState>& GetPipelineState(PipelineStateDefs _def) { return m_pipelineStates[_def]; }
 	ComPtr<ID3D12DescriptorHeap>& GetDescrHeap() { return m_descrHeap; }
 	ConstantBuffer* GetConstantData() const { return m_constantData; }
 	
@@ -40,7 +48,7 @@ public:
 	void IncrementCurrentObjectIndex() { m_currentObjectIndex++; }
 
 	void Initialize();
-	virtual void SetPipelineState(IRenderable* _renderable);
+	virtual void SetPipelineState(IRenderable* _renderable, PipelineStateDefs _def = EN_PSD_DEFAULT);
 	unsigned int NextSRVIndex();
 
 	inline UINT Align256(UINT size)
@@ -58,12 +66,13 @@ protected:
 	virtual void CreateConstantBuffer(UINT64 _bufferSize);
 
 private:
+	void CreatePipelineState(PipelineStateDefs _def);
 	void CompileShader();
 	void CreateRootSignature();
 	UINT64 ConstantBufferOffset();
 
 	ComPtr<ID3D12RootSignature> m_rootSignature;
-	ComPtr<ID3D12PipelineState> m_pipelineState;
+	map<int, ComPtr<ID3D12PipelineState>> m_pipelineStates;
 	ComPtr<ID3DBlob> m_vertexShader;
 	ComPtr<ID3DBlob> m_pixelShader;
 	ComPtr<ID3D12DescriptorHeap> m_descrHeap;
@@ -78,4 +87,5 @@ private:
 	VTX_Base* m_vertexType;
 	UINT64 m_cbSizeAligned;
 	int m_currentObjectIndex = 0;
+	D3D12_GRAPHICS_PIPELINE_STATE_DESC m_psoDescBase;
 };
