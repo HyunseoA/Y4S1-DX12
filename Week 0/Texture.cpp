@@ -84,12 +84,14 @@ void Texture::UploadTexture()
 		D3D12_RESOURCE_STATE_GENERIC_READ, nullptr, IID_PPV_ARGS(&textureUploadHeap));
 	M_ASSERT(SUCCEEDED(res), "Failed to create texture upload heap.");
 
+	UINT64 width = m_ddsLoader->GetHeader()->width;
+	UINT64 height = m_ddsLoader->GetHeader()->height;
 
 	D3D12_SUBRESOURCE_DATA textureData = {};
 	textureData.pData = m_ddsLoader->GetData();
 	int blocksPerRow = m_ddsLoader->GetHeader()->width / 4;
-	textureData.RowPitch = blocksPerRow * 8;
-	textureData.SlicePitch = textureData.RowPitch * m_ddsLoader->GetHeader()->height;
+	textureData.RowPitch = (width/4) * 8;
+	textureData.SlicePitch = textureData.RowPitch * (height / 4);
 
 	auto c = r->GetCommands();
 	c->Reset();

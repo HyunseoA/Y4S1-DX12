@@ -44,7 +44,7 @@ void ShaderPhong::SetPipelineState(IRenderable* _renderable)
 		DirectX::XMStoreFloat4(&cbData->lights[count].AmbientColor, FXMVECTOR{0.1f, 0.1f, 0.1f, 1.0f});
 		DirectX::XMStoreFloat3(&cbData->lights[count].Position, lightPos);
 		DirectX::XMStoreFloat4(&cbData->lights[count].Color, FXMVECTOR{ 1.0f , 1.0f, 1.0f, 1.0f});
-		DirectX::XMStoreFloat3(&cbData->lights[count].ConstLinQuad, FXMVECTOR{ 1.0f, 0.09f, 0.32f });
+		DirectX::XMStoreFloat3(&cbData->lights[count].ConstLinQuad, FXMVECTOR{ 1.0f, 0.02f, 0.005f });
 		DirectX::XMStoreFloat3(&cbData->lights[count].SpotDirection, origin - lightPos);
 		DirectX::XMStoreFloat2(&cbData->lights[count].SpotConeFalloff, FXMVECTOR{ XMConvertToRadians(10), 100.0f });
 	}

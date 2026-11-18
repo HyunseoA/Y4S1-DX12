@@ -45,33 +45,56 @@ void DDSLoad::Load(wstring _filename)
 	ReadDataFromFile(_filename);
 
 	UINT magicNumber = *reinterpret_cast<const UINT*>(m_data);
-	M_ASSERT(magicNumber == DDS_MAGIC, "DDS header is corrupted or it's not a DDS file.");
-	
+	M_ASSERT(magicNumber == 0x20534444, "DDS header is corrupted or it's not a DDS file.");
 	m_header = reinterpret_cast<DDS_HEADER*>(m_data + sizeof(UINT));
-	M_ASSERT(m_header->size == sizeof(DDS_HEADER) && m_header->ddsPixelFormat.size == sizeof(DDS_PIXELFORMAT),
-		"DDS header info corrupted.");
 
-	const ptrdiff_t ddsDataOffset = sizeof(UINT) + sizeof(DDS_HEADER);
-	m_offset = ddsDataOffset;
-	m_size = m_size - ddsDataOffset;
-	m_format = ConvertFourCCToDXGI(m_header->ddsPixelFormat.fourCC);
+	m_offset = sizeof(UINT) + sizeof(DDS_HEADER);
+	if (m_header->ddsPixelFormat.fourCC == MAKEFOURCC('D', 'X', '1', '0'))
+	{
+		auto dx10Header = reinterpret_cast<DDS_HEADER_DXT10*>(m_data + m_offset);
+		m_format = dx10Header->dxgiFormat;
+		m_offset += sizeof(DDS_HEADER_DXT10);
+	}
+	else
+	{
+		m_format = ConvertFourCCToDXGI(m_header->ddsPixelFormat.fourCC);
+	}
+	m_size = m_size - m_offset;
 }
 
 DXGI_FORMAT DDSLoad::ConvertFourCCToDXGI(uint32_t _fourcc)
 {
-	const char* fourcc = reinterpret_cast<const char*>(&_fourcc);
+	switch (_fourcc)
+	{
+	case MAKEFOURCC('D', 'X', 'T', '1'): return DXGI_FORMAT_BC1_UNORM;
+	case MAKEFOURCC('D', 'X', 'T', '2'):
+	case MAKEFOURCC('D', 'X', 'T', '3'): return DXGI_FORMAT_BC2_UNORM;
+	case MAKEFOURCC('D', 'X', 'T', '4'):
+	case MAKEFOURCC('D', 'X', 'T', '5'): return DXGI_FORMAT_BC3_UNORM;
 
-	if (strcmp(fourcc, "DXT1")) return DXGI_FORMAT_BC1_UNORM;
-	if (strcmp(fourcc, "DXT3")) return DXGI_FORMAT_BC2_UNORM;
-	if (strcmp(fourcc, "DXT5")) return DXGI_FORMAT_BC3_UNORM;
+	case MAKEFOURCC('A', 'T', 'I', '1'):
+	case MAKEFOURCC('B', 'C', '4', 'U'): return DXGI_FORMAT_BC4_UNORM;
+	case MAKEFOURCC('B', 'C', '4', 'S'): return DXGI_FORMAT_BC4_SNORM;
 
-	if ((strcmp(fourcc, "ATI1")) || 
-		(strcmp(fourcc, "BC4U"))) return DXGI_FORMAT_BC4_UNORM;
-	if ((strcmp(fourcc, "ATI2")) ||
-		(strcmp(fourcc, "BC5U"))) return DXGI_FORMAT_BC5_UNORM;
+	case MAKEFOURCC('A', 'T', 'I', '2'):
+	case MAKEFOURCC('B', 'C', '5', 'U'): return DXGI_FORMAT_BC5_UNORM;
+	case MAKEFOURCC('B', 'C', '5', 'S'): return DXGI_FORMAT_BC5_SNORM;
 
-	if (strcmp(fourcc, "RBGB")) return DXGI_FORMAT_R8G8_B8G8_UNORM;
-	if (strcmp(fourcc, "GRGB")) return DXGI_FORMAT_G8R8_G8B8_UNORM;
+	case MAKEFOURCC('R', 'G', 'B', 'G'): return DXGI_FORMAT_R8G8_B8G8_UNORM;
+	case MAKEFOURCC('G', 'R', 'G', 'B'): return DXGI_FORMAT_G8R8_G8B8_UNORM;
+
+	case MAKEFOURCC('D', 'X', '1', '0'): return DXGI_FORMAT_UNKNOWN;
+
+	case 0:
+	{
+		if (m_header->ddsPixelFormat.rgbBitCount == 32)
+		{
+			if (m_header->ddsPixelFormat.rgbBitCount == 0x00ff0000) return DXGI_FORMAT_B8G8R8A8_UNORM;
+			if (m_header->ddsPixelFormat.rgbBitCount == 0x000000ff) return DXGI_FORMAT_R8G8B8A8_UNORM;
+		}
+		break;
+	}
+	}
 
 	return DXGI_FORMAT_UNKNOWN;
 }
