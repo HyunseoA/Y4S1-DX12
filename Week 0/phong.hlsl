@@ -4,7 +4,7 @@ struct Material
     float SpeuclarStrength;
     int texIndDiffuse;
     int texIndSpecular;
-    float pad0;
+    int texIndNormal;
     float4 SpecularColor;
 };
 

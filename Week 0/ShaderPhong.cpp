@@ -28,20 +28,22 @@ void ShaderPhong::SetPipelineState(IRenderable* _renderable, PipelineStateDefs _
 	auto r = &Renderer::GetInstance();
 	auto c = r->GetCommands()->GetCommandList().Get();
 	auto cbData = reinterpret_cast<CB_Phong*>(ConstantBufferAddress());
-	FXMVECTOR lightPos = FXMVECTOR{ 0.0f, 0.5f, -1.0f, 0.0f };
+	FXMVECTOR lightPos = FXMVECTOR{ 0.0f, 0.5f, -2.5f};
 
 	DirectX::XMStoreFloat4(&cbData->material.DiffuseColor, FXMVECTOR{ 1.0f, 1.0f, 1.0f, 1.0f });
 	DirectX::XMStoreFloat(&cbData->material.SpecularStrength, FXMVECTOR{ 4.0f });
-	DirectX::XMStoreFloat4(&cbData->material.SpecularColor, FXMVECTOR{ 1.0f, 0.0f, 0.0f, 1.0f });
+	DirectX::XMStoreFloat4(&cbData->material.SpecularColor, FXMVECTOR{ 1.0f, 1.0f, 1.0f, 1.0f });
 	
 	cbData->material.TexIndDiffuse = _renderable->GetTexDiffuse()->GetIndex();
 	if (_renderable->GetTexSpecular() == nullptr) cbData->material.TexIndSpecular = -1;
 	else cbData->material.TexIndSpecular = _renderable->GetTexSpecular()->GetIndex();
+	if (_renderable->GetTexNormal() == nullptr) cbData->material.TexIndNormal = -1;
+	else cbData->material.TexIndNormal = _renderable->GetTexNormal()->GetIndex();
 	for (UINT count = 0; count < 1; count++)
 	{
 		FXMVECTOR origin = { -0.8f + (0.5f * count), 0, 0 };
 
-		DirectX::XMStoreFloat4(&cbData->lights[count].AmbientColor, FXMVECTOR{0.1f, 0.1f, 0.1f, 1.0f});
+		DirectX::XMStoreFloat4(&cbData->lights[count].AmbientColor, FXMVECTOR{0.2f, 0.2f, 0.2f, 1.0f});
 		DirectX::XMStoreFloat3(&cbData->lights[count].Position, lightPos);
 		DirectX::XMStoreFloat4(&cbData->lights[count].Color, FXMVECTOR{ 1.0f , 1.0f, 1.0f, 1.0f});
 		DirectX::XMStoreFloat3(&cbData->lights[count].ConstLinQuad, FXMVECTOR{ 1.0f, 0.02f, 0.005f });
@@ -49,6 +51,6 @@ void ShaderPhong::SetPipelineState(IRenderable* _renderable, PipelineStateDefs _
 		DirectX::XMStoreFloat2(&cbData->lights[count].SpotConeFalloff, FXMVECTOR{ XMConvertToRadians(10), 100.0f });
 	}
 	cbData->LightCount = 1;
-	DirectX::XMStoreFloat4(&cbData->CameraPosition, FXMVECTOR{ 0.0f, 1.0f, -3.0f });
+	DirectX::XMStoreFloat4(&cbData->CameraPosition, Camera::Current()->GetPosition());
 
 }

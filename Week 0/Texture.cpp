@@ -94,6 +94,11 @@ void Texture::UploadTexture()
 	for (UINT i = 0; i < m_arraySize; ++i)
 	{
 		textureData[i].RowPitch = (width / 4) * 16;
+		if (width == 512) { textureData[i].RowPitch = 1024; }
+		//if (m_arraySize == 6)
+		//{
+		//	textureData[i].RowPitch = 2048;
+		//}
 		textureData[i].SlicePitch = textureData[i].RowPitch * (height / 4);
 		textureData[i].pData = m_ddsLoader->GetData() + (i * textureData[i].SlicePitch);
 	}

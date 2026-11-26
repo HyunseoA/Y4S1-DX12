@@ -10,7 +10,7 @@ public:
 	virtual ~Camera();
 
 	static Camera* Current() { return s_current; }
-	static void SeteCurrent(Camera* _camera) { s_current = _camera; }
+	static void SetCurrent(Camera* _camera) { s_current = _camera; }
 
 	XMMATRIX GetViewProjection() const
 	{
@@ -26,6 +26,9 @@ public:
 	{
 		return XMLoadFloat4x4(&m_projection);
 	}
+
+		XMVECTOR GetPosition() { return XMVECTOR{ m_position.x, m_position.y, m_position.z }; }
+
 	void Rotate();
 
 private:
