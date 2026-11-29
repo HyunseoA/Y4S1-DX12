@@ -10,6 +10,8 @@ Mesh::Mesh()
 {
 	m_vertexBuffer = nullptr;
 	m_vertexBufferView = {};
+	m_instanceBuffer = nullptr;
+	m_instanceBufferView = {};
 	m_indexBufferSize = 0;
 	m_indexBuffer = nullptr;
 	m_indexBufferView = {};
@@ -37,10 +39,14 @@ Mesh::~Mesh()
 	}
 }
 
-void Mesh::Initialize(string _filename, Shader* _shader)
+void Mesh::Initialize(string _filename, Shader* _shader, vector<InstanceData>* _instances)
 {
 	SetShader(_shader);
 	CreateVertexBuffer(_filename);
+	if (_instances != nullptr)
+	{
+		CreateInstanceBuffer(*_instances);
+	}
 	//CreateIndexBuffer();
 }
 
@@ -206,9 +212,21 @@ void Mesh::Render(XMMATRIX _viewProj)
 	XMStoreFloat4x4(&cbData->WVP, XMMatrixTranspose(_viewProj));
 
 	c->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
-	c->IASetVertexBuffers(0, 1, &m_vertexBufferView);
-	c->IASetIndexBuffer(&m_indexBufferView);
-	c->DrawInstanced(m_vertexBufferView.SizeInBytes / m_vertexBufferView.StrideInBytes, 1, 0, 0);
+	
+	if (m_instanceBuffer != nullptr)
+	{
+		D3D12_VERTEX_BUFFER_VIEW views[2] = { m_vertexBufferView, m_instanceBufferView };
+		c->IASetVertexBuffers(0, 2, views);
+		UINT numVert = m_vertexBufferView.SizeInBytes / m_vertexBufferView.StrideInBytes;
+		UINT numInst = m_instanceBufferView.SizeInBytes / m_instanceBufferView.StrideInBytes;
+		c->DrawInstanced(numVert, numInst, 0, 0);
+	}
+	else
+	{
+		c->IASetVertexBuffers(0, 1, &m_vertexBufferView);
+		UINT numVert = m_vertexBufferView.SizeInBytes / m_vertexBufferView.StrideInBytes;
+		c->DrawInstanced(numVert, 1, 0, 0);
+	}
 }
 
 void Mesh::CalculateTangents(vector<Vertex*> _vertices, XMFLOAT3& _tangent, XMFLOAT3& _bitangent)
@@ -241,4 +259,25 @@ void Mesh::CalculateTangents(vector<Vertex*> _vertices, XMFLOAT3& _tangent, XMFL
 	_bitangent.x = f * (-deltaUV2.x * edge1.x + deltaUV1.y * edge2.x);
 	_bitangent.y = f * (-deltaUV2.x * edge1.y + deltaUV1.y * edge2.y);
 	_bitangent.z = f * (-deltaUV2.x * edge1.z + deltaUV1.y * edge2.z);
+}
+
+void Mesh::CreateInstanceBuffer(const vector<InstanceData>& _instances)
+{
+	UINT instanceBufferSize = static_cast<UINT>(_instances.size() * sizeof(InstanceData));
+	auto heapProps = CD3DX12_HEAP_PROPERTIES(D3D12_HEAP_TYPE_UPLOAD);
+	auto bufferDesc = CD3DX12_RESOURCE_DESC::Buffer(instanceBufferSize);
+	auto device = Renderer::GetInstance().GetDevice().Get();
+	M_ASSERT(SUCCEEDED(device->CreateCommittedResource(&heapProps, D3D12_HEAP_FLAG_NONE, &bufferDesc, D3D12_RESOURCE_STATE_GENERIC_READ, nullptr,
+		IID_PPV_ARGS(&m_instanceBuffer))), "Failed to create Instance Buffer");
+
+	UINT8* pInstanceDataBegin;
+	CD3DX12_RANGE readRange(0, 0);
+	M_ASSERT(SUCCEEDED(m_instanceBuffer->Map(0, &readRange, reinterpret_cast<void**>(&pInstanceDataBegin))),
+		"Failed to map instance buffer");
+	memcpy(pInstanceDataBegin, _instances.data(), instanceBufferSize);
+	m_instanceBuffer->Unmap(0, nullptr);
+
+	m_instanceBufferView.BufferLocation = m_instanceBuffer->GetGPUVirtualAddress();
+	m_instanceBufferView.StrideInBytes = sizeof(InstanceData);
+	m_instanceBufferView.SizeInBytes = instanceBufferSize;
 }
