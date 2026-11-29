@@ -84,6 +84,49 @@ void Mesh::CreateVertexBuffer(string _filename)
 	
 	switch (vtxb->GetVertexType())
 	{
+	case EN_VT_POSNRMTEXTANBIT:
+	{
+		vector<Vertex*> triangle;
+		vector<XMFLOAT3> tangents;
+		vector<XMFLOAT3> bitangents;
+		XMFLOAT3 tangent;
+		XMFLOAT3 bitangent;
+
+		auto& vs = objLoader.GetVertices();
+		for (unsigned int j = 0; j < vs.size(); j += 3)
+		{
+			triangle.clear();
+			for (unsigned int vc = j; vc < j + 3; vc++)
+			{
+				triangle.push_back(&vs[vc]);
+			}
+			CalculateTangents(triangle, tangent, bitangent);
+			tangents.push_back(tangent);
+			bitangents.push_back(bitangent);
+		}
+
+		for (unsigned int j = 0; j < vs.size(); j++)
+		{
+			auto& v = vs[j];
+			meshData.push_back(v.pos.x);
+			meshData.push_back(v.pos.y);
+			meshData.push_back(v.pos.z);
+			meshData.push_back(v.nrm.nx);
+			meshData.push_back(v.nrm.ny);
+			meshData.push_back(v.nrm.nz);
+			meshData.push_back(v.tex.u);
+			meshData.push_back(v.tex.v);
+			int index = j / 3;
+			meshData.push_back(tangents[index].x);
+			meshData.push_back(tangents[index].y);
+			meshData.push_back(tangents[index].z);
+			meshData.push_back(bitangents[index].x);
+			meshData.push_back(bitangents[index].y);
+			meshData.push_back(bitangents[index].z);
+		}
+		vertexBufferStride = 14 * sizeof(float);
+		break;
+	}
 	case EN_VT_POSNRMTEX:
 		for (auto& v : objLoader.GetVertices())
 		{
@@ -166,4 +209,36 @@ void Mesh::Render(XMMATRIX _viewProj)
 	c->IASetVertexBuffers(0, 1, &m_vertexBufferView);
 	c->IASetIndexBuffer(&m_indexBufferView);
 	c->DrawInstanced(m_vertexBufferView.SizeInBytes / m_vertexBufferView.StrideInBytes, 1, 0, 0);
+}
+
+void Mesh::CalculateTangents(vector<Vertex*> _vertices, XMFLOAT3& _tangent, XMFLOAT3& _bitangent)
+{
+	XMFLOAT3 xp0 = { _vertices[0]->pos.x, _vertices[0]->pos.y, _vertices[0]->pos.z };
+	XMFLOAT3 xp1 = { _vertices[1]->pos.x, _vertices[1]->pos.y, _vertices[1]->pos.z };
+	XMFLOAT3 xp2 = { _vertices[2]->pos.x, _vertices[2]->pos.y, _vertices[2]->pos.z };
+	XMFLOAT2 xuv0 = { _vertices[0]->tex.u, _vertices[0]->tex.v};
+	XMFLOAT2 xuv1 = { _vertices[1]->tex.u, _vertices[2]->tex.v };
+	XMFLOAT2 xuv2 = { _vertices[2]->tex.u, _vertices[1]->tex.v };
+
+	XMVECTOR p0 = XMLoadFloat3(&xp0);
+	XMVECTOR p1 = XMLoadFloat3(&xp1);
+	XMVECTOR p2 = XMLoadFloat3(&xp2);
+	XMVECTOR uv0 = XMLoadFloat2(&xuv0);
+	XMVECTOR uv1 = XMLoadFloat2(&xuv1);
+	XMVECTOR uv2 = XMLoadFloat2(&xuv2);
+
+	XMFLOAT3 edge1; XMStoreFloat3(&edge1, p1 - p0);
+	XMFLOAT3 edge2; XMStoreFloat3(&edge2, p2 - p0);
+	XMFLOAT2 deltaUV1; XMStoreFloat2(&deltaUV1, uv1 - uv0);
+	XMFLOAT2 deltaUV2; XMStoreFloat2(&deltaUV2, uv2 - uv0);
+
+	float f = 1.0f / (deltaUV1.x * deltaUV2.y - deltaUV2.x * deltaUV1.y);
+
+	_tangent.x = f * (deltaUV2.y * edge1.x - deltaUV1.y * edge2.x);
+	_tangent.y = f * (deltaUV2.y * edge1.y - deltaUV1.y * edge2.y);
+	_tangent.z = f * (deltaUV2.y * edge1.z - deltaUV1.y * edge2.z);
+
+	_bitangent.x = f * (-deltaUV2.x * edge1.x + deltaUV1.y * edge2.x);
+	_bitangent.y = f * (-deltaUV2.x * edge1.y + deltaUV1.y * edge2.y);
+	_bitangent.z = f * (-deltaUV2.x * edge1.z + deltaUV1.y * edge2.z);
 }

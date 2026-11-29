@@ -39,6 +39,17 @@ float GameController::RndF(float _min, float _max)
 
 	return distribution(engine);
 }
+
+double GameController::GetTime()
+{
+	static LARGE_INTEGER freq;
+	static BOOL useHightRes = QueryPerformanceFrequency(&freq);
+
+	LARGE_INTEGER currentTime;
+	QueryPerformanceCounter(&currentTime);
+	return (double)(currentTime.QuadPart) / (double)freq.QuadPart;
+}
+
 void GameController::Run()
 {
 	m_toolsC->ShowForm();
@@ -59,17 +70,29 @@ void GameController::Run()
 	units.push_back(light);
 
 	Unit* unit = new Unit();
-	unit->Initialize("..\\Assets\\Models\\Wall.obj", &shaderPhong);
-	unit->SetPosition({ 0.0f,0.25f,-1.9f });
-	unit->SetRotation({ 0.0f,134.8f,0.0f });
-	unit->SetScale({ 0.125f, 0.125f, 0.125f });
+	unit->Initialize("..\\Assets\\Models\\Teapot.obj", &shaderPhong);
+	unit->SetPosition({ 0.0f,0.0f,0.0f });
+	unit->SetScale({ 0.04f, 0.04f, 0.04f });
 	units.push_back(unit);
 
 
 	MSG msg = {};
 	bool running = true;
+
+	double lastTime = GetTime();
+	int fps = 0;
+	wstring fpsS = L"0";
+
 	while(running)
 	{
+		double currentTime = GetTime();
+		fps++;
+		if (currentTime - lastTime >= 1)
+		{
+			fpsS = L"FPS: " + to_wstring(fps);
+			fps = 0;
+			lastTime = currentTime;
+		}
 		while (PeekMessage(&msg, NULL, 0, 0, PM_REMOVE))
 		{
 			if (msg.message == WM_QUIT) running = false;
@@ -82,7 +105,7 @@ void GameController::Run()
 		m_renderer->GetBGColor()[1] = (float)m_toolsC->GetGreenData();
 		m_renderer->GetBGColor()[2] = (float)m_toolsC->GetBlueData();
 		
-		
+		FontController::GetInstance().Write(fpsS, L"Arial 20", D2D1_RECT_F(20, 80, 800, 120), D2D1::ColorF::Yellow);
 		shaderColor.ResetCurrentObjectIndex();
 		shaderPhong.ResetCurrentObjectIndex();
 		shaderSkybox.ResetCurrentObjectIndex();

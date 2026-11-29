@@ -45,6 +45,7 @@ struct PSInput
     float2 uv : TEXCOORD0;
     float3 pixelWorld : POSITION0;
     float3 viewDirection : POSITION1;
+    float3x3 TBN : TANGENTSPACE;
 };
 
 struct VSInput
@@ -52,7 +53,10 @@ struct VSInput
     float3 position : POSITION;
     float3 normal : NORMAL0;
     float2 uv : TEXCOORD0;
+    float3 tangent : TANGENT0;
+    float3 bitangent : BITANGENT0;
 };
+
 #define MAX_TEXTURES 8
 Texture2D g_textures[MAX_TEXTURES] : register(t0);
 SamplerState g_sampler : register(s0);
@@ -66,6 +70,10 @@ PSInput VSMain(VSInput _input)
     result.uv = _input.uv;
     result.pixelWorld = mul(float4(_input.position, 1.0f), World).xyz;
     result.viewDirection = normalize(CameraPosition.xyz - result.pixelWorld);
+    float3 T = normalize(mul(World, float4(_input.tangent, 0.0))).xyz;
+    float3 B = normalize(mul(World, float4(_input.bitangent, 0.0))).xyz;
+    float3 N = normalize(mul(World, float4(_input.normal, 0.0))).xyz;
+    result.TBN = float3x3(T, B, N);
     
     return result;
 }
@@ -96,24 +104,32 @@ float4 SamplerTexture(int index, float2 uv)
 float4 PSMain(PSInput input) : SV_TARGET
 {
     float4 diffColor = SamplerTexture(material.texIndDiffuse, input.uv);
-    if (diffColor.a == 0.0f) discard;
+    if (diffColor.a == 0.0f)
+    {
+        discard;
+    }
     input.normal = normalize(input.normal);
     float3 finalColor = float3(0.0f, 0.0f, 0.0f);
     for (uint count = 0; count < lightCount; count++)
     {
+        if ( material.texIndNormal != -1)
+        {
+            input.normal = SamplerTexture(material.texIndNormal, input.uv).xyz;
+            input.normal = input.normal * 2.0f - 1.0f;
+            input.normal = normalize(mul(input.normal, input.TBN));
+        }
         float3 lightDir = normalize(lights[count].Position - input.pixelWorld);
         float4 lambertianStrength = clamp(dot(lightDir, input.normal), 0.0f, 1.0f);
         float3 refl = reflect(-lightDir, input.normal);
         float4 specularStrength = pow(max(dot(refl, input.viewDirection), 0.0f), material.SpeuclarStrength);
         float distance = length(lights[count].Position - input.pixelWorld);
-        float att = 1.0f / (lights[count].ConstLinQuad[0] + lights[count].ConstLinQuad[1] * distance
-        + lights[count].ConstLinQuad[2] * (distance * distance));
+        float att = 1.0f / (lights[count].ConstLinQuad[0] + lights[count].ConstLinQuad[1] * distance + 
+              lights[count].ConstLinQuad[2] * (distance * distance));
         float4 ambientColor = diffColor * lights[count].AmbientColor;
         float4 diffuseColor = lambertianStrength * diffColor * material.DiffuseColor * att;
         float4 specularColor = specularStrength * SamplerTexture(material.texIndSpecular, input.uv) * material.SpecularColor * att;
         finalColor += ((ambientColor + diffuseColor + specularColor) * lights[count].Color).rgb;
-
     }
     return float4(finalColor, diffColor.a);
 
-}
+    }

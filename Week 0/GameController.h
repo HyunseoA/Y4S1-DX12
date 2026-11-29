@@ -17,6 +17,7 @@ public:
 private:
 
 	float RndF(float _min, float _max);
+	double GetTime();
 
 	WindowController* m_windowC;
 	Renderer* m_renderer;

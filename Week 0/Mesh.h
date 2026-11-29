@@ -4,6 +4,7 @@
 using Microsoft::WRL::ComPtr;
 
 class Texture;
+struct Vertex;
 
 class Mesh : public IRenderable
 {
@@ -16,6 +17,7 @@ public:
 
 	
 private:
+	void CalculateTangents(vector<Vertex*> _vertices, XMFLOAT3& _tangent, XMFLOAT3& _bitangent);
 	void CreateVertexBuffer(string _filename);
 	void CreateIndexBuffer();
 
