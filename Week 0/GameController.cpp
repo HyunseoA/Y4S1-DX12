@@ -70,6 +70,12 @@ void GameController::Run()
 	units.push_back(light);
 
 	Unit* unit = new Unit();
+	unit->Initialize("..\\Assets\\Models\\Teapot.obj", &shaderPhong);
+	unit->SetPosition({ 1.0f,0.0f,0.0f });
+	unit->SetScale({ 0.025f,0.025f,0.025f });
+	units.push_back(unit);
+	
+	unit = new Unit();
 	vector<InstanceData> instances;
 	for (int count = 0; count < 2000; count++)
 	{

@@ -38,7 +38,8 @@ public:
 		Material material;
 		Light lights[MAX_LIGHTS];
 		UINT LightCount;
-		XMFLOAT3 pad0;
+		UINT IstancingEnabled;
+		XMFLOAT2 pad0;
 		XMFLOAT4 CameraPosition;
 	};
 

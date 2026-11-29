@@ -51,6 +51,7 @@ void ShaderPhong::SetPipelineState(IRenderable* _renderable, PipelineStateDefs _
 		DirectX::XMStoreFloat2(&cbData->lights[count].SpotConeFalloff, FXMVECTOR{ XMConvertToRadians(10), 100.0f });
 	}
 	cbData->LightCount = 1;
+	cbData->IstancingEnabled = _renderable->IsInstanced();
 	DirectX::XMStoreFloat4(&cbData->CameraPosition, Camera::Current()->GetPosition());
 
 }

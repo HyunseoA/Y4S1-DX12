@@ -8,7 +8,7 @@ using namespace DirectX;
 class IRenderable
 {
 public:
-	IRenderable() { m_shader = nullptr; m_texDiffuse = nullptr; m_texSpecular = nullptr; m_texNormal = nullptr; }
+	IRenderable() { m_shader = nullptr; m_texDiffuse = nullptr; m_texSpecular = nullptr; m_texNormal = nullptr; m_instanced = false; }
 	virtual ~IRenderable() {}
 
 	Shader* GetShader() { return m_shader; }
@@ -19,6 +19,8 @@ public:
 	void SetTexSpecular(Texture* _texture) { m_texSpecular = _texture; }
 	Texture* GetTexNormal() { return m_texNormal; }
 	void SetTexNormal(Texture* _texture) { m_texNormal = _texture; }
+	bool IsInstanced() const { return m_instanced; }
+	void SetIsIstanced(bool _input) { m_instanced = _input; }
 
 	virtual void Render(XMMATRIX _viewProj) = 0;
 
@@ -27,4 +29,5 @@ private:
 	Texture* m_texDiffuse;
 	Texture* m_texSpecular;
 	Texture* m_texNormal;
+	bool m_instanced;
 };
