@@ -1,4 +1,5 @@
 #include "Renderer.h"
+#include "PostProcessor.h"
 
 Renderer::Renderer()
 {
@@ -20,6 +21,7 @@ Renderer::Renderer()
 	m_viewPort = {};
 	m_scissorRect = {};
 	m_commands = nullptr;
+	m_postProcessor = nullptr;
 }
 
 Renderer::~Renderer()
@@ -39,6 +41,9 @@ void Renderer::ConfigurePipeline(bool _useWarpDevice, HWND _hwnd, int _wWidth, i
 	CreateDepthBufferView(_wWidth, _wHeight);
 	CreateFence();
 	CreateViewPort(_wWidth, _wHeight);
+
+	m_postProcessor = new PostProcessor();
+	m_postProcessor->Initialize();
 
 	m_factory->MakeWindowAssociation(_hwnd, DXGI_MWA_NO_ALT_ENTER);
 	m_initialized = true;
@@ -133,7 +138,7 @@ void Renderer::GetHardwareAdapter(_In_ IDXGIFactory1* _factory,
 void Renderer::CreateSwapChain(HWND _hwnd, int _wWidth, int _wHeight)
 {
 	DXGI_SWAP_CHAIN_DESC1 swapChainDesc = {};
-	swapChainDesc.BufferCount = m_frameCount;
+	swapChainDesc.BufferCount = m_swapChainCount;
 	swapChainDesc.Flags = DXGI_SWAP_CHAIN_FLAG_ALLOW_TEARING;
 	swapChainDesc.Width = _wWidth;
 	swapChainDesc.Height = _wHeight;
@@ -153,7 +158,7 @@ void Renderer::CreateSwapChain(HWND _hwnd, int _wWidth, int _wHeight)
 void Renderer::CreateRenderTargetView()
 {
 	D3D12_DESCRIPTOR_HEAP_DESC rtvHeapDesc = {};
-	rtvHeapDesc.NumDescriptors = m_frameCount;
+	rtvHeapDesc.NumDescriptors = m_swapChainCount + m_postFrameCount;
 	rtvHeapDesc.Type = D3D12_DESCRIPTOR_HEAP_TYPE_RTV;
 	rtvHeapDesc.Flags = D3D12_DESCRIPTOR_HEAP_FLAG_NONE;
 
@@ -162,7 +167,7 @@ void Renderer::CreateRenderTargetView()
 	m_rtvDescriptorSize = m_device->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_RTV);
 
 	CD3DX12_CPU_DESCRIPTOR_HANDLE rtvHandle(m_rtvHeap->GetCPUDescriptorHandleForHeapStart());
-	for (UINT n = 0; n < m_frameCount; n++)
+	for (UINT n = 0; n < m_swapChainCount; n++)
 	{
 		M_ASSERT(SUCCEEDED(m_swapChain->GetBuffer(n, IID_PPV_ARGS(&m_renderTargets[n]))), "Failed to get buffer from swap chain.");
 		m_device->CreateRenderTargetView(m_renderTargets[n].Get(), nullptr, rtvHandle);
@@ -183,38 +188,48 @@ void Renderer::Render(vector<IRenderable*>& _renderables, XMMATRIX _viewProj)
 {
 	if (!m_initialized) return;
 
-	m_commands->Reset();
-	m_commands->AddBarrier(m_renderTargets[m_frameIndex].Get(), D3D12_RESOURCE_STATE_PRESENT, D3D12_RESOURCE_STATE_RENDER_TARGET);
-	CD3DX12_CPU_DESCRIPTOR_HANDLE rtvHandle(m_rtvHeap->GetCPUDescriptorHandleForHeapStart(), m_frameIndex, m_rtvDescriptorSize);
-	
-	auto dsvHandle = m_dsvHeap->GetCPUDescriptorHandleForHeapStart();
+	m_postProcessor->GetShader()->ResetCurrentObjectIndex();
+	ID3D12Resource* sceneTexRes = m_postProcessor->GetTexRenderTarget()->GetTexture().Get();
 	auto c = m_commands->GetCommandList().Get();
+	auto dsvHandle = m_dsvHeap->GetCPUDescriptorHandleForHeapStart();
+	auto rtvHandle = m_postProcessor->GetRTVHandle();
+	m_commands->Reset();
+
+	m_commands->AddBarrier(sceneTexRes, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE, D3D12_RESOURCE_STATE_RENDER_TARGET);
 	c->OMSetRenderTargets(1, &rtvHandle, FALSE, &dsvHandle);
-	c->RSSetViewports(1, &m_viewPort);
-	c->RSSetScissorRects(1, &m_scissorRect);
 	c->ClearRenderTargetView(rtvHandle, m_bgColor, 0, nullptr);
 	c->ClearDepthStencilView(dsvHandle, D3D12_CLEAR_FLAG_DEPTH, 1.0f, 0, 0, nullptr);
-	for (auto& renderable : _renderables)
+	c->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+	c->RSSetViewports(1, &m_viewPort);
+	c->RSSetScissorRects(1, &m_scissorRect);
+	for (size_t i = 0; i < _renderables.size(); ++i)
 	{
+		auto& renderable = _renderables[i];
 		Shader* s = renderable->GetShader();
 		s->SetPipelineState(renderable);
 		s->BindObjectCB();
-		//for (int count = 0; count < 1000; count++)
-		//{
-			renderable->Render(_viewProj);
-		//}
+		renderable->Render(_viewProj);
 		renderable->GetShader()->IncrementCurrentObjectIndex();
 	}
 
-	m_commands->Close();
-	m_commands->Execute();
-	m_commands->GetCommandList()->Reset(m_commands->GetCommmandAllocator().Get(), nullptr);
-	FontController::GetInstance().WriteBuffered(m_frameIndex);
+	m_commands->AddBarrier(sceneTexRes, D3D12_RESOURCE_STATE_RENDER_TARGET, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
+	
 	m_commands->AddBarrier(m_renderTargets[m_frameIndex].Get(), D3D12_RESOURCE_STATE_PRESENT, D3D12_RESOURCE_STATE_RENDER_TARGET);
+
+	CD3DX12_CPU_DESCRIPTOR_HANDLE backBufferRTV(m_rtvHeap->GetCPUDescriptorHandleForHeapStart(), m_frameIndex, m_rtvDescriptorSize);
+	c->OMSetRenderTargets(1, &backBufferRTV, FALSE, &dsvHandle);
+	c->RSSetViewports(1, &m_viewPort);
+	c->RSSetScissorRects(1, &m_scissorRect);
+	ShaderPostProcess* postShader = (ShaderPostProcess*)m_postProcessor->GetShader();
+	postShader->SetPipelineState(m_postProcessor);
+	postShader->BindObjectCB();
+	m_postProcessor->Render(XMMatrixIdentity());
+
+	m_commands->AddBarrier(m_renderTargets[m_frameIndex].Get(), D3D12_RESOURCE_STATE_RENDER_TARGET, D3D12_RESOURCE_STATE_PRESENT);
 	m_commands->Close();
 	m_commands->Execute();
 	M_ASSERT(SUCCEEDED(m_swapChain->Present(0, DXGI_PRESENT_ALLOW_TEARING)), "Failed to present swap chain.");
-	
+
 	WaitForPreviousFrame();
 }
 
@@ -223,6 +238,11 @@ void Renderer::Destroy()
 	WaitForPreviousFrame();
 	CloseHandle(m_fenceEvent);
 	delete m_commands;
+	if (m_postProcessor != nullptr)
+	{
+		delete m_postProcessor;
+		m_postProcessor = nullptr;
+	}
 }
 
 void Renderer::WaitForPreviousFrame()

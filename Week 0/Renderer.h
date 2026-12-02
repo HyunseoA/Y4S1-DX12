@@ -3,6 +3,8 @@
 #include "StandardIncludes.h"
 using Microsoft::WRL::ComPtr;
 
+class PostProcessor;
+
 class Renderer : public Singleton<Renderer>
 {
 public:
@@ -10,6 +12,8 @@ public:
 	virtual ~Renderer();
 
 	static const UINT GetFrameCount() { return m_frameCount; }
+	static const UINT GetSwapChainCount() { return m_swapChainCount; }
+	static const UINT GetPostFrameCount() { return m_postFrameCount; }
 	UINT GetFrameIndex() const { return m_frameIndex; }
 	ComPtr<ID3D12Device> GetDevice() const { return m_device; }
 	ComPtr<IDXGISwapChain3>& GetSwapChain() { return m_swapChain; }
@@ -17,6 +21,7 @@ public:
 	ComPtr<ID3D12Resource>* GetRenderTargets() { return m_renderTargets; }
 	CommandController* GetCommands() { return m_commands; }
 	float* GetBGColor() { return m_bgColor; }
+	UINT GetRTVDescriptorSize() const { return m_rtvDescriptorSize; }
 
 	void ConfigurePipeline(bool _useWarpDevice, HWND _hwnd, int _wWidth, int _wHeight);
 	void Render(vector<IRenderable*>& _renderables, XMMATRIX _viewProj);
@@ -35,7 +40,9 @@ private:
 	void CreateViewPort(int _wWidth, int _wHeight);
 
 
-	static const UINT m_frameCount = 2;
+	static const UINT m_postFrameCount = 1;
+	static const UINT m_swapChainCount = 2;
+	static const UINT m_frameCount = m_postFrameCount + m_swapChainCount;
 	ComPtr<IDXGIFactory4> m_factory;
 	ComPtr<ID3D12Device> m_device;
 	ComPtr<IDXGISwapChain3> m_swapChain;
@@ -53,6 +60,6 @@ private:
 	HANDLE m_fenceEvent;
 	bool m_initialized;
 	float m_bgColor[4];
-	
+	PostProcessor* m_postProcessor;
 };
 
